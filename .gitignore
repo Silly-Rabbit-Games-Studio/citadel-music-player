@@ -1,1 +1,10 @@
+node_modules/
+dist/
+full/release/
+*.blockmap
+*.pfx
+*.p12
+*.key
+**/Profile/
+**/EdgeProfile/
 .worktrees/
