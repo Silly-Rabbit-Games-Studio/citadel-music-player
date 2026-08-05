@@ -30,6 +30,12 @@ The existing pictured layout remains the primary interface: website content fill
 
 Controls first target local media. When a website is active, the player uses supported browser media APIs and accessible site controls. A site may prevent remote control of some functions; the player reports that limitation instead of pretending the action succeeded.
 
+## Audio-reactive visualizer
+
+The colored display bars behave like a Winamp-style spectrum analyzer. While supported audio or video is playing, the bars respond to measured bass, midrange, and treble energy rather than following a decorative fixed animation. They settle to an idle state when playback is paused or stopped and react to the actual output level without changing the sound.
+
+Local media uses the browser engine's Web Audio analyser. Website media uses the same analyser only where the site and browser security model permit access. Cross-origin or DRM-protected services may block direct audio sampling; for those services, the display uses a clearly identified playback-state animation and never attempts to bypass protected playback. The visualizer includes an on/off setting for accessibility and lower resource use.
+
 ## Local media
 
 The library accepts MP3, WAV, AAC, M4A, FLAC, OGG, Opus, WebM, MP4, MOV, MKV, and AVI files. Playback depends on codecs available through the selected engine and operating system. Unsupported codecs produce a clear error.
@@ -74,6 +80,7 @@ Before release:
 
 - Validate JavaScript syntax and compile the Windows Lite edition.
 - Test local MP3 and MP4 playback, pause, seeking, previous/next, shuffle, repeat-one, repeat-all, and automatic advance.
+- Verify that the spectrum responds to local audio frequencies, becomes idle when paused, and can be disabled.
 - Test website navigation and persistent login profiles without recording credentials.
 - Test mini and Boss modes.
 - Confirm installer and ZIP contents include all required licenses.
