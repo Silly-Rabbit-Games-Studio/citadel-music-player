@@ -1,0 +1,20 @@
+# Citadel Music Player
+
+Citadel Music Player is a downloadable music and media player from **GameForge Collective Studios**. The main edition combines a local audio/video library with secure website navigation. Citadel Music Player Lite uses Windows WebView2 for lower memory and download size.
+
+## Features
+
+Play, pause, previous, next/skip, ±10-second seeking, shuffle, repeat-one, repeat-all, automatic playlist advance, volume, mini mode, Boss Mode, and a Winamp-style audio-reactive spectrum. Local formats include MP3, WAV, AAC, M4A, FLAC, OGG, Opus, WebM, MP4, MOV, MKV, and AVI when the browser engine has the required codec.
+
+Website logins remain in each edition's private browser profile. The player never reads or exports passwords. Streaming providers control subscriptions, DRM, regional access, embedding, codecs, and screen-capture protection.
+
+## Build
+
+- `npm test`
+- `npm run build:full`
+- `npm run build:lite`
+- `npm run verify:release`
+
+The Windows release contains a full installer and a Lite ZIP. A macOS build must be produced and tested on macOS.
+
+See [LICENSE.md](LICENSE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
