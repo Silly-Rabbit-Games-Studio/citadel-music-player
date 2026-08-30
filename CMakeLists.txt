@@ -84,6 +84,17 @@ target_include_directories(rabbitstudio_audio PUBLIC src/audio/include)
 target_link_libraries(rabbitstudio_audio PUBLIC rabbitstudio_core)
 rabbitstudio_enable_warnings(rabbitstudio_audio)
 
+add_library(rabbitstudio_output STATIC
+    src/output/src/output_engine.cpp
+    src/output/src/mkv_muxer.cpp
+    src/output/src/rtmp_output.cpp
+    src/output/src/replay_buffer.cpp
+    src/output/windows/media_foundation_encoder.cpp
+)
+target_include_directories(rabbitstudio_output PUBLIC src/output/include)
+target_link_libraries(rabbitstudio_output PUBLIC rabbitstudio_core)
+rabbitstudio_enable_warnings(rabbitstudio_output)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -158,4 +169,14 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_audio_tests PRIVATE src/audio/include)
     rabbitstudio_enable_warnings(rabbitstudio_audio_tests)
     gtest_discover_tests(rabbitstudio_audio_tests)
+
+    add_executable(rabbitstudio_output_tests
+        tests/output/encoder_test.cpp
+        tests/output/recording_test.cpp
+        tests/output/replay_buffer_test.cpp
+    )
+    target_link_libraries(rabbitstudio_output_tests PRIVATE rabbitstudio_output GTest::gtest_main)
+    target_include_directories(rabbitstudio_output_tests PRIVATE src/output/include)
+    rabbitstudio_enable_warnings(rabbitstudio_output_tests)
+    gtest_discover_tests(rabbitstudio_output_tests)
 endif()
