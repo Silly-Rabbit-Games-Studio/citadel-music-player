@@ -147,6 +147,14 @@ target_include_directories(rabbitstudio_platform_adapters PUBLIC src/capture/inc
 target_link_libraries(rabbitstudio_platform_adapters PUBLIC rabbitstudio_capture rabbitstudio_output)
 rabbitstudio_enable_warnings(rabbitstudio_platform_adapters)
 
+add_library(rabbitstudio_plugins STATIC
+    src/plugins/src/plugin_host.cpp
+    src/plugins/src/plugin_permissions.cpp
+)
+target_include_directories(rabbitstudio_plugins PUBLIC src/plugins/include)
+target_link_libraries(rabbitstudio_plugins PUBLIC rabbitstudio_core)
+rabbitstudio_enable_warnings(rabbitstudio_plugins)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_ui Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -266,4 +274,14 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_platform_adapter_tests PRIVATE src/capture/include src/output/include)
     rabbitstudio_enable_warnings(rabbitstudio_platform_adapter_tests)
     gtest_discover_tests(rabbitstudio_platform_adapter_tests)
+
+    add_executable(rabbitstudio_plugin_tests
+        tests/plugins/plugin_manifest_test.cpp
+        tests/plugins/plugin_permission_test.cpp
+        tests/plugins/plugin_crash_test.cpp
+    )
+    target_link_libraries(rabbitstudio_plugin_tests PRIVATE rabbitstudio_plugins GTest::gtest_main)
+    target_include_directories(rabbitstudio_plugin_tests PRIVATE src/plugins/include)
+    rabbitstudio_enable_warnings(rabbitstudio_plugin_tests)
+    gtest_discover_tests(rabbitstudio_plugin_tests)
 endif()
