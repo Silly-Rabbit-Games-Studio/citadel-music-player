@@ -60,6 +60,13 @@ target_include_directories(rabbitstudio_runtime PUBLIC src/runtime/include)
 target_link_libraries(rabbitstudio_runtime PUBLIC rabbitstudio_core)
 rabbitstudio_enable_warnings(rabbitstudio_runtime)
 
+add_library(rabbitstudio_capture STATIC
+    src/capture/src/synthetic_source.cpp
+)
+target_include_directories(rabbitstudio_capture PUBLIC src/capture/include)
+target_link_libraries(rabbitstudio_capture PUBLIC rabbitstudio_core rabbitstudio_runtime)
+rabbitstudio_enable_warnings(rabbitstudio_capture)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -107,4 +114,13 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_runtime_tests PRIVATE src/runtime/include)
     rabbitstudio_enable_warnings(rabbitstudio_runtime_tests)
     gtest_discover_tests(rabbitstudio_runtime_tests)
+
+    add_executable(rabbitstudio_capture_tests
+        tests/capture/synthetic_source_test.cpp
+        tests/capture/capture_contract_test.cpp
+    )
+    target_link_libraries(rabbitstudio_capture_tests PRIVATE rabbitstudio_capture GTest::gtest_main)
+    target_include_directories(rabbitstudio_capture_tests PRIVATE src/capture/include)
+    rabbitstudio_enable_warnings(rabbitstudio_capture_tests)
+    gtest_discover_tests(rabbitstudio_capture_tests)
 endif()

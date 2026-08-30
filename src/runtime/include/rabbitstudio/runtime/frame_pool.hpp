@@ -47,6 +47,7 @@ public:
 
     FrameLease acquire() noexcept;
     std::size_t capacity() const noexcept { return slot_count_; }
+    std::size_t bytes_per_slot() const noexcept { return bytes_per_slot_; }
 
 private:
     friend class FrameLease;
@@ -61,6 +62,7 @@ private:
     void release(std::size_t index) noexcept;
 
     std::size_t slot_count_{0};
+    std::size_t bytes_per_slot_{0};
     std::unique_ptr<Slot[]> slots_;
 };
 

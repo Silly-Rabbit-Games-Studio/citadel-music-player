@@ -41,7 +41,7 @@ void FrameLease::release() noexcept {
 }
 
 FramePool::FramePool(std::size_t slot_count, std::size_t bytes_per_slot)
-    : slot_count_(slot_count), slots_(std::make_unique<Slot[]>(slot_count)) {
+    : slot_count_(slot_count), bytes_per_slot_(bytes_per_slot), slots_(std::make_unique<Slot[]>(slot_count)) {
     if (slot_count == 0 || bytes_per_slot == 0) {
         throw std::invalid_argument("FramePool dimensions must be greater than zero");
     }
