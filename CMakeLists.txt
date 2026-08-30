@@ -29,6 +29,21 @@ target_include_directories(rabbitstudio_core PUBLIC src/core/include)
 target_link_libraries(rabbitstudio_core PUBLIC Qt6::Core)
 rabbitstudio_enable_warnings(rabbitstudio_core)
 
+add_library(rabbitstudio_diagnostics STATIC
+    src/diagnostics/src/resource_monitor.cpp
+    src/diagnostics/src/benchmark.cpp
+)
+target_include_directories(rabbitstudio_diagnostics PUBLIC src/diagnostics/include)
+target_link_libraries(rabbitstudio_diagnostics PUBLIC rabbitstudio_core)
+if(WIN32)
+    target_link_libraries(rabbitstudio_diagnostics PRIVATE Psapi)
+endif()
+rabbitstudio_enable_warnings(rabbitstudio_diagnostics)
+
+add_executable(rabbitstudio_pipeline_benchmark benchmarks/pipeline_benchmark.cpp)
+target_link_libraries(rabbitstudio_pipeline_benchmark PRIVATE rabbitstudio_diagnostics)
+rabbitstudio_enable_warnings(rabbitstudio_pipeline_benchmark)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -47,4 +62,13 @@ if(RABBITSTUDIO_BUILD_TESTS)
     rabbitstudio_enable_warnings(rabbitstudio_core_tests)
     include(GoogleTest)
     gtest_discover_tests(rabbitstudio_core_tests)
+
+    add_executable(rabbitstudio_diagnostics_tests
+        tests/diagnostics/resource_monitor_test.cpp
+        tests/diagnostics/benchmark_test.cpp
+    )
+    target_link_libraries(rabbitstudio_diagnostics_tests PRIVATE rabbitstudio_diagnostics GTest::gtest_main)
+    target_include_directories(rabbitstudio_diagnostics_tests PRIVATE src/diagnostics/include)
+    rabbitstudio_enable_warnings(rabbitstudio_diagnostics_tests)
+    gtest_discover_tests(rabbitstudio_diagnostics_tests)
 endif()
