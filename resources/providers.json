@@ -1,0 +1,22 @@
+{
+  "registry_version": 1,
+  "verified_on": "2026-08-30",
+  "source": "https://escharts.com/platforms",
+  "connector_candidates": [
+    {"id": "twitch", "url": "https://www.twitch.tv", "status": "active", "auth": "oauth_pkce"},
+    {"id": "youtube", "url": "https://www.youtube.com/live", "status": "active", "auth": "oauth_pkce"},
+    {"id": "kick", "url": "https://kick.com", "status": "active", "auth": "stream_key"},
+    {"id": "rumble", "url": "https://rumble.com", "status": "active", "auth": "stream_key"}
+  ],
+  "observed_active_manual_review": [
+    "soop-korea", "openrec", "steam-tv", "nimo-tv", "rooter", "vaughn-live", "younow",
+    "picarto", "bigo-live", "douyu", "zhanqi", "huya", "yy", "huajiao", "bilibili-live",
+    "17live", "mixch", "piczel"
+  ],
+  "observed_unverified": ["tiktok-live", "lang-live", "x-live", "likee", "douyin", "on-live"],
+  "removed_or_retired": [
+    {"id": "dlive", "status": "retired", "url": "https://dlive.tv"},
+    {"id": "trovo", "status": "retired", "url": "https://trovo.live"},
+    {"id": "kakao-tv", "status": "closed", "url": "https://tv.kakao.com/live"}
+  ]
+}

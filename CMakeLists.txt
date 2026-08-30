@@ -89,6 +89,7 @@ add_library(rabbitstudio_output STATIC
     src/output/src/mkv_muxer.cpp
     src/output/src/rtmp_output.cpp
     src/output/src/replay_buffer.cpp
+    src/output/src/upload_worker.cpp
     src/output/windows/media_foundation_encoder.cpp
 )
 target_include_directories(rabbitstudio_output PUBLIC src/output/include)
@@ -107,6 +108,24 @@ add_library(rabbitstudio_ui STATIC
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
 target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio_ui)
+
+add_library(rabbitstudio_platforms STATIC
+    src/platforms/src/provider_registry.cpp
+)
+target_include_directories(rabbitstudio_platforms PUBLIC src/platforms/include)
+target_link_libraries(rabbitstudio_platforms PUBLIC rabbitstudio_core Qt6::Core)
+rabbitstudio_enable_warnings(rabbitstudio_platforms)
+
+add_library(rabbitstudio_auth STATIC
+    src/auth/src/account_vault.cpp
+    src/auth/src/oauth_flow.cpp
+)
+target_include_directories(rabbitstudio_auth PUBLIC src/auth/include)
+target_link_libraries(rabbitstudio_auth PUBLIC rabbitstudio_core rabbitstudio_platforms Qt6::Core)
+if(WIN32)
+    target_link_libraries(rabbitstudio_auth PRIVATE Advapi32)
+endif()
+rabbitstudio_enable_warnings(rabbitstudio_auth)
 
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_ui Qt6::Widgets)
@@ -202,4 +221,15 @@ if(RABBITSTUDIO_BUILD_TESTS)
     rabbitstudio_enable_warnings(rabbitstudio_ui_tests)
     rabbitstudio_deploy_qt_platform_plugins(rabbitstudio_ui_tests)
     gtest_discover_tests(rabbitstudio_ui_tests)
+
+    add_executable(rabbitstudio_provider_tests
+        tests/platforms/provider_registry_test.cpp
+        tests/auth/account_vault_test.cpp
+        tests/auth/oauth_flow_test.cpp
+        tests/output/upload_worker_test.cpp
+    )
+    target_link_libraries(rabbitstudio_provider_tests PRIVATE rabbitstudio_auth rabbitstudio_output GTest::gtest_main Qt6::Core)
+    target_include_directories(rabbitstudio_provider_tests PRIVATE src/platforms/include src/auth/include src/output/include)
+    rabbitstudio_enable_warnings(rabbitstudio_provider_tests)
+    gtest_discover_tests(rabbitstudio_provider_tests)
 endif()
