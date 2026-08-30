@@ -44,6 +44,14 @@ add_executable(rabbitstudio_pipeline_benchmark benchmarks/pipeline_benchmark.cpp
 target_link_libraries(rabbitstudio_pipeline_benchmark PRIVATE rabbitstudio_diagnostics)
 rabbitstudio_enable_warnings(rabbitstudio_pipeline_benchmark)
 
+add_library(rabbitstudio_project STATIC
+    src/project/src/project_store.cpp
+    src/project/src/schema_migrations.cpp
+)
+target_include_directories(rabbitstudio_project PUBLIC src/project/include)
+target_link_libraries(rabbitstudio_project PUBLIC rabbitstudio_core Qt6::Core)
+rabbitstudio_enable_warnings(rabbitstudio_project)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -71,4 +79,14 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_diagnostics_tests PRIVATE src/diagnostics/include)
     rabbitstudio_enable_warnings(rabbitstudio_diagnostics_tests)
     gtest_discover_tests(rabbitstudio_diagnostics_tests)
+
+    add_executable(rabbitstudio_project_tests
+        tests/project/model_test.cpp
+        tests/project/project_store_test.cpp
+        tests/project/migration_test.cpp
+    )
+    target_link_libraries(rabbitstudio_project_tests PRIVATE rabbitstudio_project GTest::gtest_main)
+    target_include_directories(rabbitstudio_project_tests PRIVATE src/project/include)
+    rabbitstudio_enable_warnings(rabbitstudio_project_tests)
+    gtest_discover_tests(rabbitstudio_project_tests)
 endif()
