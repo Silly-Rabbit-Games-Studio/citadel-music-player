@@ -95,8 +95,21 @@ target_include_directories(rabbitstudio_output PUBLIC src/output/include)
 target_link_libraries(rabbitstudio_output PUBLIC rabbitstudio_core)
 rabbitstudio_enable_warnings(rabbitstudio_output)
 
+add_library(rabbitstudio_ui STATIC
+    src/ui/src/studio_controller.cpp
+    src/ui/src/studio_window.cpp
+    src/ui/src/scene_panel.cpp
+    src/ui/src/source_panel.cpp
+    src/ui/src/preview_widget.cpp
+    src/ui/src/audio_mixer_panel.cpp
+    src/ui/src/status_strip.cpp
+)
+target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
+target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output Qt6::Widgets)
+rabbitstudio_enable_warnings(rabbitstudio_ui)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
-target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
+target_link_libraries(rabbitstudio PRIVATE rabbitstudio_ui Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
 rabbitstudio_deploy_qt_platform_plugins(rabbitstudio)
 
@@ -179,4 +192,14 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_output_tests PRIVATE src/output/include)
     rabbitstudio_enable_warnings(rabbitstudio_output_tests)
     gtest_discover_tests(rabbitstudio_output_tests)
+
+    add_executable(rabbitstudio_ui_tests
+        tests/ui/studio_controller_test.cpp
+        tests/ui/project_ui_smoke.cpp
+    )
+    target_link_libraries(rabbitstudio_ui_tests PRIVATE rabbitstudio_ui GTest::gtest_main Qt6::Widgets)
+    target_include_directories(rabbitstudio_ui_tests PRIVATE src/ui/include)
+    rabbitstudio_enable_warnings(rabbitstudio_ui_tests)
+    rabbitstudio_deploy_qt_platform_plugins(rabbitstudio_ui_tests)
+    gtest_discover_tests(rabbitstudio_ui_tests)
 endif()

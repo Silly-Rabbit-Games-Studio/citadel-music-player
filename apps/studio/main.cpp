@@ -1,9 +1,13 @@
 #include <charconv>
+#include <filesystem>
 #include <string_view>
 
 #include <QApplication>
-#include <QMainWindow>
+#include <QDebug>
 #include <QTimer>
+
+#include "rabbitstudio/ui/studio_controller.hpp"
+#include "rabbitstudio/ui/studio_window.hpp"
 
 namespace {
 
@@ -32,15 +36,37 @@ bool is_headless(int argc, char** argv) {
     return false;
 }
 
+std::filesystem::path project_path(int argc, char** argv) {
+    for (int index = 1; index + 1 < argc; ++index) {
+        if (std::string_view(argv[index]) == "--project") {
+            return std::filesystem::path(argv[index + 1]);
+        }
+    }
+    return {};
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     QApplication application(argc, argv);
-    QMainWindow window;
+    rabbitstudio::StudioController controller;
+    if (!controller.new_project().has_value()) {
+        qWarning() << "Unable to create a new project";
+        return 1;
+    }
+
+    const auto selected_project = project_path(argc, argv);
+    if (!selected_project.empty()) {
+        const auto result = controller.open_project(selected_project);
+        if (!result.has_value()) {
+            qWarning().noquote() << QString::fromStdString(result.error().message);
+            return 2;
+        }
+    }
+
+    rabbitstudio::StudioWindow window(controller);
 
     if (!is_headless(argc, argv)) {
-        window.setWindowTitle("Silly Rabbit Studio");
-        window.resize(960, 540);
         window.show();
     }
 
