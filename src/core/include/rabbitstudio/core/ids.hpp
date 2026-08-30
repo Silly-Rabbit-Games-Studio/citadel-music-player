@@ -26,11 +26,13 @@ private:
 };
 
 struct SourceTag;
+struct AudioSourceTag;
 struct SceneTag;
 struct ProfileTag;
 struct OutputTag;
 
 using SourceId = StrongId<SourceTag>;
+using AudioSourceId = StrongId<AudioSourceTag>;
 using SceneId = StrongId<SceneTag>;
 using ProfileId = StrongId<ProfileTag>;
 using OutputId = StrongId<OutputTag>;

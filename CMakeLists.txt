@@ -76,6 +76,14 @@ target_include_directories(rabbitstudio_graphics PUBLIC src/graphics/include)
 target_link_libraries(rabbitstudio_graphics PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_capture)
 rabbitstudio_enable_warnings(rabbitstudio_graphics)
 
+add_library(rabbitstudio_audio STATIC
+    src/audio/src/audio_graph.cpp
+    src/audio/windows/wasapi_audio_graph.cpp
+)
+target_include_directories(rabbitstudio_audio PUBLIC src/audio/include)
+target_link_libraries(rabbitstudio_audio PUBLIC rabbitstudio_core)
+rabbitstudio_enable_warnings(rabbitstudio_audio)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -141,4 +149,13 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_graphics_tests PRIVATE src/graphics/include)
     rabbitstudio_enable_warnings(rabbitstudio_graphics_tests)
     gtest_discover_tests(rabbitstudio_graphics_tests)
+
+    add_executable(rabbitstudio_audio_tests
+        tests/audio/audio_graph_test.cpp
+        tests/audio/audio_timing_test.cpp
+    )
+    target_link_libraries(rabbitstudio_audio_tests PRIVATE rabbitstudio_audio GTest::gtest_main)
+    target_include_directories(rabbitstudio_audio_tests PRIVATE src/audio/include)
+    rabbitstudio_enable_warnings(rabbitstudio_audio_tests)
+    gtest_discover_tests(rabbitstudio_audio_tests)
 endif()
