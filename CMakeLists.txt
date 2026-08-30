@@ -52,6 +52,14 @@ target_include_directories(rabbitstudio_project PUBLIC src/project/include)
 target_link_libraries(rabbitstudio_project PUBLIC rabbitstudio_core Qt6::Core)
 rabbitstudio_enable_warnings(rabbitstudio_project)
 
+add_library(rabbitstudio_runtime STATIC
+    src/runtime/src/frame_pool.cpp
+    src/runtime/src/source_scheduler.cpp
+)
+target_include_directories(rabbitstudio_runtime PUBLIC src/runtime/include)
+target_link_libraries(rabbitstudio_runtime PUBLIC rabbitstudio_core)
+rabbitstudio_enable_warnings(rabbitstudio_runtime)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -89,4 +97,14 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_project_tests PRIVATE src/project/include)
     rabbitstudio_enable_warnings(rabbitstudio_project_tests)
     gtest_discover_tests(rabbitstudio_project_tests)
+
+    add_executable(rabbitstudio_runtime_tests
+        tests/runtime/bounded_queue_test.cpp
+        tests/runtime/frame_pool_test.cpp
+        tests/runtime/source_scheduler_test.cpp
+    )
+    target_link_libraries(rabbitstudio_runtime_tests PRIVATE rabbitstudio_runtime GTest::gtest_main)
+    target_include_directories(rabbitstudio_runtime_tests PRIVATE src/runtime/include)
+    rabbitstudio_enable_warnings(rabbitstudio_runtime_tests)
+    gtest_discover_tests(rabbitstudio_runtime_tests)
 endif()
