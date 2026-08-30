@@ -132,6 +132,21 @@ if(WIN32)
 endif()
 rabbitstudio_enable_warnings(rabbitstudio_auth)
 
+add_library(rabbitstudio_platform_adapters STATIC
+    src/capture/linux/pipewire_portal_capture.cpp
+    src/capture/linux/x11_capture.cpp
+    src/capture/linux/pipewire_audio.cpp
+    src/capture/linux/v4l2_camera.cpp
+    src/output/linux/vaapi_encoder.cpp
+    src/capture/macos/screen_capture_kit.cpp
+    src/capture/macos/avfoundation_camera.cpp
+    src/capture/macos/core_audio.cpp
+    src/output/macos/videotoolbox_encoder.cpp
+)
+target_include_directories(rabbitstudio_platform_adapters PUBLIC src/capture/include src/output/include)
+target_link_libraries(rabbitstudio_platform_adapters PUBLIC rabbitstudio_capture rabbitstudio_output)
+rabbitstudio_enable_warnings(rabbitstudio_platform_adapters)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_ui Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -240,4 +255,15 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_provider_tests PRIVATE src/platforms/include src/auth/include src/output/include)
     rabbitstudio_enable_warnings(rabbitstudio_provider_tests)
     gtest_discover_tests(rabbitstudio_provider_tests)
+
+    add_executable(rabbitstudio_platform_adapter_tests
+        tests/capture/linux_adapter_contract_test.cpp
+        tests/output/linux_encoder_contract_test.cpp
+        tests/capture/macos_adapter_contract_test.cpp
+        tests/output/macos_encoder_contract_test.cpp
+    )
+    target_link_libraries(rabbitstudio_platform_adapter_tests PRIVATE rabbitstudio_platform_adapters GTest::gtest_main)
+    target_include_directories(rabbitstudio_platform_adapter_tests PRIVATE src/capture/include src/output/include)
+    rabbitstudio_enable_warnings(rabbitstudio_platform_adapter_tests)
+    gtest_discover_tests(rabbitstudio_platform_adapter_tests)
 endif()
