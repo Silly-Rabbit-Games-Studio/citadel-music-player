@@ -67,6 +67,15 @@ target_include_directories(rabbitstudio_capture PUBLIC src/capture/include)
 target_link_libraries(rabbitstudio_capture PUBLIC rabbitstudio_core rabbitstudio_runtime)
 rabbitstudio_enable_warnings(rabbitstudio_capture)
 
+add_library(rabbitstudio_graphics STATIC
+    src/graphics/src/compositor.cpp
+    src/graphics/src/mock_gpu_device.cpp
+    src/graphics/src/preview_scheduler.cpp
+)
+target_include_directories(rabbitstudio_graphics PUBLIC src/graphics/include)
+target_link_libraries(rabbitstudio_graphics PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_capture)
+rabbitstudio_enable_warnings(rabbitstudio_graphics)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_core Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -123,4 +132,13 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_capture_tests PRIVATE src/capture/include)
     rabbitstudio_enable_warnings(rabbitstudio_capture_tests)
     gtest_discover_tests(rabbitstudio_capture_tests)
+
+    add_executable(rabbitstudio_graphics_tests
+        tests/graphics/compositor_test.cpp
+        tests/graphics/preview_scheduler_test.cpp
+    )
+    target_link_libraries(rabbitstudio_graphics_tests PRIVATE rabbitstudio_graphics GTest::gtest_main)
+    target_include_directories(rabbitstudio_graphics_tests PRIVATE src/graphics/include)
+    rabbitstudio_enable_warnings(rabbitstudio_graphics_tests)
+    gtest_discover_tests(rabbitstudio_graphics_tests)
 endif()
