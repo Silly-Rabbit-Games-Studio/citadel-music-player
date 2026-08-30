@@ -24,6 +24,7 @@ endfunction()
 
 add_library(rabbitstudio_core STATIC
     src/core/src/ids.cpp
+    src/core/src/hotkeys.cpp
 )
 target_include_directories(rabbitstudio_core PUBLIC src/core/include)
 target_link_libraries(rabbitstudio_core PUBLIC Qt6::Core)
@@ -71,6 +72,7 @@ add_library(rabbitstudio_graphics STATIC
     src/graphics/src/compositor.cpp
     src/graphics/src/mock_gpu_device.cpp
     src/graphics/src/preview_scheduler.cpp
+    src/graphics/src/filter_chain.cpp
 )
 target_include_directories(rabbitstudio_graphics PUBLIC src/graphics/include)
 target_link_libraries(rabbitstudio_graphics PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_capture)
@@ -104,6 +106,9 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/preview_widget.cpp
     src/ui/src/audio_mixer_panel.cpp
     src/ui/src/status_strip.cpp
+    src/ui/src/profile_panel.cpp
+    src/ui/src/hotkey_panel.cpp
+    src/ui/src/diagnostics_panel.cpp
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
 target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output Qt6::Widgets)
@@ -139,6 +144,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
     add_executable(rabbitstudio_core_tests
         tests/core/result_test.cpp
         tests/core/ids_test.cpp
+        tests/core/hotkeys_test.cpp
     )
     target_link_libraries(rabbitstudio_core_tests PRIVATE rabbitstudio_core GTest::gtest_main)
     target_include_directories(rabbitstudio_core_tests PRIVATE src/core/include)
@@ -187,6 +193,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
     add_executable(rabbitstudio_graphics_tests
         tests/graphics/compositor_test.cpp
         tests/graphics/preview_scheduler_test.cpp
+        tests/graphics/filter_chain_test.cpp
     )
     target_link_libraries(rabbitstudio_graphics_tests PRIVATE rabbitstudio_graphics GTest::gtest_main)
     target_include_directories(rabbitstudio_graphics_tests PRIVATE src/graphics/include)
@@ -215,6 +222,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
     add_executable(rabbitstudio_ui_tests
         tests/ui/studio_controller_test.cpp
         tests/ui/project_ui_smoke.cpp
+        tests/ui/profile_panel_test.cpp
     )
     target_link_libraries(rabbitstudio_ui_tests PRIVATE rabbitstudio_ui GTest::gtest_main Qt6::Widgets)
     target_include_directories(rabbitstudio_ui_tests PRIVATE src/ui/include)

@@ -35,9 +35,12 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     auto* right = new QVBoxLayout();
     right->addWidget(create_source_panel(controller_, central));
     right->addWidget(create_audio_mixer_panel(controller_, central));
+    right->addWidget(create_profile_panel(controller_, central));
+    right->addWidget(create_hotkey_panel(central));
     body->addLayout(right, 2);
     root->addLayout(body, 1);
 
+    root->addWidget(create_diagnostics_panel(central));
     auto* status_panel = create_status_strip(controller_, central);
     status_label_ = status_panel->findChild<QLabel*>("status-panel-label");
     root->addWidget(status_panel);

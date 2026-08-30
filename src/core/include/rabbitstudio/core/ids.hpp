@@ -27,12 +27,14 @@ private:
 
 struct SourceTag;
 struct AudioSourceTag;
+struct FilterTag;
 struct SceneTag;
 struct ProfileTag;
 struct OutputTag;
 
 using SourceId = StrongId<SourceTag>;
 using AudioSourceId = StrongId<AudioSourceTag>;
+using FilterId = StrongId<FilterTag>;
 using SceneId = StrongId<SceneTag>;
 using ProfileId = StrongId<ProfileTag>;
 using OutputId = StrongId<OutputTag>;
