@@ -45,6 +45,12 @@ add_executable(rabbitstudio_pipeline_benchmark benchmarks/pipeline_benchmark.cpp
 target_link_libraries(rabbitstudio_pipeline_benchmark PRIVATE rabbitstudio_diagnostics)
 rabbitstudio_enable_warnings(rabbitstudio_pipeline_benchmark)
 
+if(WIN32)
+    add_executable(rabbitstudio_capture_device_smoke tools/capture_device_smoke.cpp)
+    target_link_libraries(rabbitstudio_capture_device_smoke PRIVATE rabbitstudio_capture)
+    rabbitstudio_enable_warnings(rabbitstudio_capture_device_smoke)
+endif()
+
 add_library(rabbitstudio_project STATIC
     src/project/src/project_store.cpp
     src/project/src/schema_migrations.cpp
@@ -63,9 +69,13 @@ rabbitstudio_enable_warnings(rabbitstudio_runtime)
 
 add_library(rabbitstudio_capture STATIC
     src/capture/src/synthetic_source.cpp
+    src/capture/windows/windows_graphics_capture.cpp
 )
 target_include_directories(rabbitstudio_capture PUBLIC src/capture/include)
 target_link_libraries(rabbitstudio_capture PUBLIC rabbitstudio_core rabbitstudio_runtime)
+if(WIN32)
+    target_link_libraries(rabbitstudio_capture PRIVATE d3d11 dxgi windowsapp)
+endif()
 rabbitstudio_enable_warnings(rabbitstudio_capture)
 
 add_library(rabbitstudio_graphics STATIC
@@ -223,6 +233,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
     add_executable(rabbitstudio_capture_tests
         tests/capture/synthetic_source_test.cpp
         tests/capture/capture_contract_test.cpp
+        tests/capture/windows_adapter_contract_test.cpp
     )
     target_link_libraries(rabbitstudio_capture_tests PRIVATE rabbitstudio_capture GTest::gtest_main)
     target_include_directories(rabbitstudio_capture_tests PRIVATE src/capture/include)

@@ -2,7 +2,8 @@
 
 The acceptance runner reports verified reference behavior separately from release blockers. A green unit-test suite
 does not make this project stream or record a playable file until the native capture, audio, encoder, muxer, account,
-transport, upload, and package gates pass.
+transport, upload, and package gates pass. The current Windows display path is implemented and smoke-verified, but the
+overall native-capture gate remains open until window/game fallback and the remaining device paths are verified.
 
 Required final evidence:
 
