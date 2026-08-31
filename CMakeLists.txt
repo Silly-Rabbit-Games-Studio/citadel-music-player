@@ -155,6 +155,22 @@ target_include_directories(rabbitstudio_plugins PUBLIC src/plugins/include)
 target_link_libraries(rabbitstudio_plugins PUBLIC rabbitstudio_core)
 rabbitstudio_enable_warnings(rabbitstudio_plugins)
 
+add_library(rabbitstudio_release STATIC
+    src/release/src/acceptance.cpp
+    src/release/src/provider_verifier.cpp
+)
+target_include_directories(rabbitstudio_release PUBLIC src/release/include)
+target_link_libraries(rabbitstudio_release PUBLIC rabbitstudio_core rabbitstudio_platforms rabbitstudio_output)
+rabbitstudio_enable_warnings(rabbitstudio_release)
+
+add_executable(rabbitstudio_provider_verifier tools/verify_provider_registry.cpp)
+target_link_libraries(rabbitstudio_provider_verifier PRIVATE rabbitstudio_release)
+rabbitstudio_enable_warnings(rabbitstudio_provider_verifier)
+
+add_executable(rabbitstudio_release_acceptance tools/run_release_acceptance.cpp)
+target_link_libraries(rabbitstudio_release_acceptance PRIVATE rabbitstudio_release)
+rabbitstudio_enable_warnings(rabbitstudio_release_acceptance)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_ui Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
@@ -284,4 +300,13 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_plugin_tests PRIVATE src/plugins/include)
     rabbitstudio_enable_warnings(rabbitstudio_plugin_tests)
     gtest_discover_tests(rabbitstudio_plugin_tests)
+
+    add_executable(rabbitstudio_integration_tests
+        tests/integration/full_pipeline_test.cpp
+        tests/integration/account_output_test.cpp
+    )
+    target_link_libraries(rabbitstudio_integration_tests PRIVATE rabbitstudio_release GTest::gtest_main)
+    target_include_directories(rabbitstudio_integration_tests PRIVATE src/release/include)
+    rabbitstudio_enable_warnings(rabbitstudio_integration_tests)
+    gtest_discover_tests(rabbitstudio_integration_tests)
 endif()
