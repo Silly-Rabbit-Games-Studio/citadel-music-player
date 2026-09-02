@@ -102,11 +102,12 @@ add_library(rabbitstudio_output STATIC
     src/output/src/rtmp_output.cpp
     src/output/src/replay_buffer.cpp
     src/output/src/upload_worker.cpp
+    src/output/windows/windows_display_recording.cpp
     src/output/windows/media_foundation_encoder.cpp
     src/output/windows/media_foundation_recorder.cpp
 )
 target_include_directories(rabbitstudio_output PUBLIC src/output/include)
-target_link_libraries(rabbitstudio_output PUBLIC rabbitstudio_core)
+target_link_libraries(rabbitstudio_output PUBLIC rabbitstudio_core rabbitstudio_capture)
 if(WIN32)
     target_link_libraries(rabbitstudio_output PRIVATE mfplat mfreadwrite mfuuid)
 endif()
@@ -186,6 +187,10 @@ rabbitstudio_enable_warnings(rabbitstudio_provider_verifier)
 add_executable(rabbitstudio_release_acceptance tools/run_release_acceptance.cpp)
 target_link_libraries(rabbitstudio_release_acceptance PRIVATE rabbitstudio_release)
 rabbitstudio_enable_warnings(rabbitstudio_release_acceptance)
+
+add_executable(rabbitstudio_record_primary_display tools/record_primary_display.cpp)
+target_link_libraries(rabbitstudio_record_primary_display PRIVATE rabbitstudio_output)
+rabbitstudio_enable_warnings(rabbitstudio_record_primary_display)
 
 add_executable(rabbitstudio apps/studio/main.cpp)
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_ui Qt6::Widgets)
@@ -268,6 +273,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
     add_executable(rabbitstudio_output_tests
         tests/output/encoder_test.cpp
         tests/output/recording_test.cpp
+        tests/output/display_recording_session_test.cpp
         tests/output/replay_buffer_test.cpp
     )
     target_link_libraries(rabbitstudio_output_tests PRIVATE rabbitstudio_output GTest::gtest_main)
