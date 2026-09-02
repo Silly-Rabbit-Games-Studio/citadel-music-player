@@ -2,11 +2,13 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include "rabbitstudio/output/muxer.hpp"
 #include "rabbitstudio/output/output_target.hpp"
+#include "rabbitstudio/output/windows_media_foundation_recorder.hpp"
 
 namespace rabbitstudio {
 namespace {
@@ -70,6 +72,30 @@ TEST(RecordingTest, RtmpReconnectBackoffIsBounded) {
 
     EXPECT_EQ(output.state(), RtmpState::Reconnecting);
     EXPECT_LE(output.reconnect_delay(), std::chrono::seconds{30});
+}
+
+TEST(RecordingTest, NativeMediaFoundationRecorderWritesPlayableMp4) {
+#if !defined(_WIN32)
+    GTEST_SKIP() << "Media Foundation recording is Windows-only";
+#else
+    const auto path = test_path("rabbitstudio-native-recording-test.mp4");
+    std::filesystem::remove(path);
+    const auto config = EncoderConfig{VideoCodec::H264, 64, 64, 30, 1000, true};
+    std::vector<std::byte> pixels(64u * 64u * 4u, std::byte{0x40});
+    WindowsMediaFoundationRecorder recorder;
+
+    ASSERT_TRUE(recorder.open(path, config).has_value());
+    ASSERT_TRUE(recorder.push_bgra_frame(pixels, 0).has_value());
+    ASSERT_TRUE(recorder.push_bgra_frame(pixels, 33333333).has_value());
+    ASSERT_TRUE(recorder.finish().has_value());
+
+    std::ifstream input(path, std::ios::binary);
+    const std::string contents((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    ASSERT_GE(contents.size(), 12u);
+    EXPECT_EQ(contents.substr(4, 4), "ftyp");
+    input.close();
+    std::filesystem::remove(path);
+#endif
 }
 
 }  // namespace rabbitstudio

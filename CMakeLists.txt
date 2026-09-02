@@ -103,9 +103,13 @@ add_library(rabbitstudio_output STATIC
     src/output/src/replay_buffer.cpp
     src/output/src/upload_worker.cpp
     src/output/windows/media_foundation_encoder.cpp
+    src/output/windows/media_foundation_recorder.cpp
 )
 target_include_directories(rabbitstudio_output PUBLIC src/output/include)
 target_link_libraries(rabbitstudio_output PUBLIC rabbitstudio_core)
+if(WIN32)
+    target_link_libraries(rabbitstudio_output PRIVATE mfplat mfreadwrite mfuuid)
+endif()
 rabbitstudio_enable_warnings(rabbitstudio_output)
 
 add_library(rabbitstudio_ui STATIC
