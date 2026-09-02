@@ -31,11 +31,12 @@ void print_usage() {
                  "[--width <n>] [--height <n>]\n";
 }
 
-bool parse_arguments(int argc, char** argv, Arguments& arguments) {
+bool parse_arguments(int argc, char** argv, Arguments& arguments, bool& help_requested) {
     for (int index = 1; index < argc; ++index) {
         const std::string_view option(argv[index]);
         if (option == "--help") {
             print_usage();
+            help_requested = true;
             return false;
         }
         if (index + 1 >= argc) {
@@ -78,7 +79,11 @@ bool parse_arguments(int argc, char** argv, Arguments& arguments) {
 
 int main(int argc, char** argv) {
     Arguments arguments;
-    if (!parse_arguments(argc, argv, arguments)) {
+    bool help_requested = false;
+    if (!parse_arguments(argc, argv, arguments, help_requested)) {
+        if (help_requested) {
+            return 0;
+        }
         print_usage();
         return 2;
     }
