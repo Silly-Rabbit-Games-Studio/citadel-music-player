@@ -126,10 +126,12 @@ rabbitstudio_enable_warnings(rabbitstudio_ui)
 
 add_library(rabbitstudio_platforms STATIC
     src/platforms/src/provider_registry.cpp
+    src/platforms/src/medal_bridge.cpp
 )
 target_include_directories(rabbitstudio_platforms PUBLIC src/platforms/include)
 target_link_libraries(rabbitstudio_platforms PUBLIC rabbitstudio_core Qt6::Core)
 rabbitstudio_enable_warnings(rabbitstudio_platforms)
+target_link_libraries(rabbitstudio_ui PRIVATE rabbitstudio_platforms)
 
 add_library(rabbitstudio_auth STATIC
     src/auth/src/account_vault.cpp
@@ -282,6 +284,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
 
     add_executable(rabbitstudio_provider_tests
         tests/platforms/provider_registry_test.cpp
+        tests/platforms/medal_bridge_test.cpp
         tests/auth/account_vault_test.cpp
         tests/auth/oauth_flow_test.cpp
         tests/output/upload_worker_test.cpp

@@ -2,9 +2,13 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QDesktopServices>
 #include <QPushButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWidget>
+
+#include "rabbitstudio/platforms/medal_bridge.hpp"
 
 namespace rabbitstudio {
 
@@ -22,9 +26,11 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     auto* save_button = new QPushButton("Save", central);
     auto* record_button = new QPushButton("Record", central);
     auto* stream_button = new QPushButton("Stream", central);
+    auto* medal_button = new QPushButton("Sign in to Medal", central);
     toolbar->addWidget(new_button);
     toolbar->addWidget(save_button);
     toolbar->addStretch();
+    toolbar->addWidget(medal_button);
     toolbar->addWidget(record_button);
     toolbar->addWidget(stream_button);
     root->addLayout(toolbar);
@@ -69,6 +75,9 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
             controller_.start_stream(OutputId{1});
         }
         refresh_status();
+    });
+    connect(medal_button, &QPushButton::clicked, this, []() {
+        QDesktopServices::openUrl(QUrl(QString::fromStdString(MedalBridge::sign_in_url())));
     });
     refresh_status();
 }

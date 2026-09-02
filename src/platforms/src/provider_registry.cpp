@@ -13,6 +13,8 @@ ProviderRegistry ProviderRegistry::load_test_registry() {
          {"stream"}},
         {"rumble", "Rumble", "https://rumble.com", ProviderStatus::Active, ProviderAuthMode::StreamKey, {},
          {"stream"}},
+        {"medal", "Medal", "https://medal.tv", ProviderStatus::Unverified, ProviderAuthMode::ManualReview, {},
+         {"recording-import", "local-clip-trigger", "browser-account-handoff"}},
         {"soop-korea", "SOOP Korea", "https://sooplive.co.kr", ProviderStatus::Active,
          ProviderAuthMode::ManualReview, {}, {"stream"}},
         {"tiktok-live", "TikTok Live", "https://www.tiktok.com/live", ProviderStatus::Unverified,

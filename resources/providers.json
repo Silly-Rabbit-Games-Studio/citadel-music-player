@@ -13,7 +13,7 @@
     "picarto", "bigo-live", "douyu", "zhanqi", "huya", "yy", "huajiao", "bilibili-live",
     "17live", "mixch", "piczel"
   ],
-  "observed_unverified": ["tiktok-live", "lang-live", "x-live", "likee", "douyin", "on-live"],
+  "observed_unverified": ["tiktok-live", "lang-live", "x-live", "likee", "douyin", "on-live", "medal"],
   "removed_or_retired": [
     {"id": "dlive", "status": "retired", "url": "https://dlive.tv"},
     {"id": "trovo", "status": "retired", "url": "https://trovo.live"},
