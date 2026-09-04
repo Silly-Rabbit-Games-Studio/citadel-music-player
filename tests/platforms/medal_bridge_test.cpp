@@ -144,4 +144,20 @@ TEST(MedalBridgeTest, RejectsUnsupportedExportFormat) {
     EXPECT_EQ(result.error().code, ErrorCode::InvalidArgument);
 }
 
+TEST(MedalBridgeTest, AcceptsCommonVideoClipFormats) {
+    const auto root = test_directory();
+    for (const auto extension : {".mov", ".webm"}) {
+        const auto source = root / (std::string("session") + extension);
+        {
+            std::ofstream stream(source, std::ios::binary);
+            stream << "video clip fixture";
+        }
+
+        const auto result = MedalBridge::export_recording(source, root / "medal-import", "Imported Clip");
+
+        ASSERT_TRUE(result.has_value());
+        EXPECT_EQ(result.value().extension().string(), extension);
+    }
+}
+
 }  // namespace rabbitstudio

@@ -1,5 +1,11 @@
 #include "rabbitstudio/output/encoder.hpp"
 
+#if defined(RABBITSTUDIO_HAS_FFMPEG)
+extern "C" {
+#include <libavcodec/avcodec.h>
+}
+#endif
+
 namespace rabbitstudio {
 
 Result<void> validate_media_foundation_encoder_config(const EncoderConfig& config) {
@@ -12,6 +18,15 @@ Result<void> validate_media_foundation_encoder_config(const EncoderConfig& confi
 #else
     (void)config;
     return Error{ErrorCode::Unsupported, "Media Foundation is only available on Windows"};
+#endif
+}
+
+Result<LiveEncoderSupport> detect_ffmpeg_live_encoder_support() {
+#if defined(RABBITSTUDIO_HAS_FFMPEG)
+    return LiveEncoderSupport{avcodec_find_encoder(AV_CODEC_ID_H264) != nullptr,
+                              avcodec_find_encoder(AV_CODEC_ID_AAC) != nullptr};
+#else
+    return Error{ErrorCode::Unsupported, "FFmpeg live encoders are unavailable"};
 #endif
 }
 

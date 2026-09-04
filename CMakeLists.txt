@@ -10,6 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(cmake/RabbitWarnings.cmake)
 find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets)
+find_package(FFMPEG QUIET)
 
 function(rabbitstudio_deploy_qt_platform_plugins target)
     set(plugin_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/platforms")
@@ -90,10 +91,16 @@ rabbitstudio_enable_warnings(rabbitstudio_graphics)
 
 add_library(rabbitstudio_audio STATIC
     src/audio/src/audio_graph.cpp
+    src/audio/src/device_discovery.cpp
+    src/audio/src/live_audio_mixer.cpp
     src/audio/windows/wasapi_audio_graph.cpp
+    src/audio/windows/wasapi_capture.cpp
 )
 target_include_directories(rabbitstudio_audio PUBLIC src/audio/include)
 target_link_libraries(rabbitstudio_audio PUBLIC rabbitstudio_core)
+if(WIN32)
+    target_link_libraries(rabbitstudio_audio PRIVATE Ole32)
+endif()
 rabbitstudio_enable_warnings(rabbitstudio_audio)
 
 add_library(rabbitstudio_output STATIC
@@ -102,12 +109,23 @@ add_library(rabbitstudio_output STATIC
     src/output/src/rtmp_output.cpp
     src/output/src/replay_buffer.cpp
     src/output/src/upload_worker.cpp
+    src/output/src/live_media_packet.cpp
+    src/output/src/ffmpeg_aac_encoder.cpp
+    src/output/src/ffmpeg_h264_encoder.cpp
     src/output/windows/windows_display_recording.cpp
+    src/output/windows/windows_live_stream_session.cpp
     src/output/windows/media_foundation_encoder.cpp
     src/output/windows/media_foundation_recorder.cpp
 )
 target_include_directories(rabbitstudio_output PUBLIC src/output/include)
-target_link_libraries(rabbitstudio_output PUBLIC rabbitstudio_core rabbitstudio_capture)
+target_link_libraries(rabbitstudio_output PUBLIC rabbitstudio_core rabbitstudio_capture rabbitstudio_audio)
+if(FFMPEG_FOUND)
+    target_include_directories(rabbitstudio_output PRIVATE ${FFMPEG_INCLUDE_DIRS})
+    target_link_libraries(rabbitstudio_output PRIVATE ${FFMPEG_LIBRARIES})
+    target_compile_definitions(rabbitstudio_output PRIVATE RABBITSTUDIO_HAS_FFMPEG=1)
+else()
+    message(WARNING "FFmpeg was not found; provider streaming will be unavailable")
+endif()
 if(WIN32)
     target_link_libraries(rabbitstudio_output PRIVATE mfplat mfreadwrite mfuuid)
 endif()
@@ -118,6 +136,7 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/studio_window.cpp
     src/ui/src/scene_panel.cpp
     src/ui/src/source_panel.cpp
+    src/ui/src/connections_panel.cpp
     src/ui/src/preview_widget.cpp
     src/ui/src/audio_mixer_panel.cpp
     src/ui/src/status_strip.cpp
@@ -126,7 +145,7 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/diagnostics_panel.cpp
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
-target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output Qt6::Widgets)
+target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio_ui)
 
 add_library(rabbitstudio_platforms STATIC
@@ -137,6 +156,17 @@ target_include_directories(rabbitstudio_platforms PUBLIC src/platforms/include)
 target_link_libraries(rabbitstudio_platforms PUBLIC rabbitstudio_core Qt6::Core)
 rabbitstudio_enable_warnings(rabbitstudio_platforms)
 target_link_libraries(rabbitstudio_ui PRIVATE rabbitstudio_platforms)
+
+add_library(rabbitstudio_control STATIC
+    src/control/src/obs_websocket_protocol.cpp
+    src/control/src/obs_websocket_server.cpp
+)
+target_include_directories(rabbitstudio_control PUBLIC src/control/include)
+target_link_libraries(rabbitstudio_control PUBLIC rabbitstudio_core)
+if(WIN32)
+    target_link_libraries(rabbitstudio_control PRIVATE ws2_32)
+endif()
+rabbitstudio_enable_warnings(rabbitstudio_control)
 
 add_library(rabbitstudio_auth STATIC
     src/auth/src/account_vault.cpp
@@ -189,13 +219,51 @@ target_link_libraries(rabbitstudio_release_acceptance PRIVATE rabbitstudio_relea
 rabbitstudio_enable_warnings(rabbitstudio_release_acceptance)
 
 add_executable(rabbitstudio_record_primary_display tools/record_primary_display.cpp)
-target_link_libraries(rabbitstudio_record_primary_display PRIVATE rabbitstudio_output)
+target_link_libraries(rabbitstudio_record_primary_display PRIVATE rabbitstudio_output rabbitstudio_control)
 rabbitstudio_enable_warnings(rabbitstudio_record_primary_display)
 
+add_executable(rabbitstudio_live_stream_smoke tools/live_stream_smoke.cpp)
+target_link_libraries(rabbitstudio_live_stream_smoke PRIVATE rabbitstudio_output)
+rabbitstudio_enable_warnings(rabbitstudio_live_stream_smoke)
+
+add_executable(rabbitstudio_native_live_stream_smoke tools/native_live_stream_smoke.cpp)
+target_link_libraries(rabbitstudio_native_live_stream_smoke PRIVATE rabbitstudio_output)
+rabbitstudio_enable_warnings(rabbitstudio_native_live_stream_smoke)
+
 add_executable(rabbitstudio apps/studio/main.cpp)
+if(WIN32)
+    target_sources(rabbitstudio PRIVATE resources/windows/rabbitstudio.rc)
+    set_target_properties(rabbitstudio PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
 target_link_libraries(rabbitstudio PRIVATE rabbitstudio_ui Qt6::Widgets)
 rabbitstudio_enable_warnings(rabbitstudio)
 rabbitstudio_deploy_qt_platform_plugins(rabbitstudio)
+
+install(TARGETS rabbitstudio RUNTIME DESTINATION .)
+install(DIRECTORY "$<TARGET_FILE_DIR:rabbitstudio>/"
+    DESTINATION .
+    FILES_MATCHING PATTERN "*.dll"
+)
+install(FILES resources/providers.json DESTINATION resources)
+install(FILES resources/icons/rabbit-studio.png resources/icons/rabbit-studio.ico DESTINATION resources/icons)
+
+set(CPACK_PACKAGE_NAME "Rabbit Studios Video Player")
+set(CPACK_PACKAGE_VENDOR "Rabbit Studios")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Private OBS-style streaming and recording studio")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "Rabbit Studios Video Player")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_NSIS_DISPLAY_NAME "Rabbit Studios Video Player")
+set(CPACK_NSIS_PACKAGE_NAME "Rabbit Studios Video Player")
+set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+set(CPACK_NSIS_MODIFY_PATH OFF)
+set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio.ico")
+set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio.ico")
+set(CPACK_NSIS_INSTALLED_ICON_NAME "rabbitstudio.exe")
+set(CPACK_NSIS_CREATE_ICONS_EXTRA
+    "SetShellVarContext current\nCreateShortCut \\\"$DESKTOP\\\\Rabbit Studios Video Player.lnk\\\" \\\"$INSTDIR\\\\rabbitstudio.exe\\\"")
+set(CPACK_NSIS_DELETE_ICONS_EXTRA
+    "SetShellVarContext current\nDelete \\\"$DESKTOP\\\\Rabbit Studios Video Player.lnk\\\"")
+include(CPack)
 
 if(RABBITSTUDIO_BUILD_TESTS)
     enable_testing()
@@ -303,6 +371,14 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_provider_tests PRIVATE src/platforms/include src/auth/include src/output/include)
     rabbitstudio_enable_warnings(rabbitstudio_provider_tests)
     gtest_discover_tests(rabbitstudio_provider_tests)
+
+    add_executable(rabbitstudio_control_tests
+        tests/control/obs_websocket_protocol_test.cpp
+    )
+    target_link_libraries(rabbitstudio_control_tests PRIVATE rabbitstudio_control GTest::gtest_main)
+    target_include_directories(rabbitstudio_control_tests PRIVATE src/control/include)
+    rabbitstudio_enable_warnings(rabbitstudio_control_tests)
+    gtest_discover_tests(rabbitstudio_control_tests)
 
     add_executable(rabbitstudio_platform_adapter_tests
         tests/capture/linux_adapter_contract_test.cpp

@@ -24,9 +24,12 @@ struct WindowsMediaFoundationRecorder::Impl {
 #if defined(_WIN32)
     Microsoft::WRL::ComPtr<IMFSinkWriter> writer;
     DWORD stream_index{0};
+    DWORD audio_stream_index{0};
     EncoderConfig config{};
     std::uint64_t last_timestamp_ns{0};
     bool has_timestamp{false};
+    std::uint64_t last_audio_timestamp_ns{0};
+    bool has_audio_timestamp{false};
     bool media_foundation_started{false};
     bool open{false};
 #endif
@@ -152,6 +155,37 @@ Result<void> WindowsMediaFoundationRecorder::open(const std::filesystem::path& p
         (void)finish();
         return media_foundation_error(result, "input media type assignment");
     }
+
+    Microsoft::WRL::ComPtr<IMFMediaType> audio_output_type;
+    result = MFCreateMediaType(&audio_output_type);
+    if (SUCCEEDED(result)) result = audio_output_type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
+    if (SUCCEEDED(result)) result = audio_output_type->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_AAC);
+    if (SUCCEEDED(result)) result = audio_output_type->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, 48000);
+    if (SUCCEEDED(result)) result = audio_output_type->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
+    if (SUCCEEDED(result)) result = audio_output_type->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 20000);
+    if (SUCCEEDED(result)) result = audio_output_type->SetUINT32(MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, 0x29);
+    if (SUCCEEDED(result)) result = impl_->writer->AddStream(audio_output_type.Get(), &impl_->audio_stream_index);
+    if (FAILED(result)) {
+        (void)finish();
+        return media_foundation_error(result, "audio stream creation");
+    }
+
+    Microsoft::WRL::ComPtr<IMFMediaType> audio_input_type;
+    result = MFCreateMediaType(&audio_input_type);
+    if (SUCCEEDED(result)) result = audio_input_type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
+    if (SUCCEEDED(result)) result = audio_input_type->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_Float);
+    if (SUCCEEDED(result)) result = audio_input_type->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, 48000);
+    if (SUCCEEDED(result)) result = audio_input_type->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
+    if (SUCCEEDED(result)) result = audio_input_type->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 32);
+    if (SUCCEEDED(result)) result = audio_input_type->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, 8);
+    if (SUCCEEDED(result)) result = audio_input_type->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 384000);
+    if (SUCCEEDED(result)) {
+        result = impl_->writer->SetInputMediaType(impl_->audio_stream_index, audio_input_type.Get(), nullptr);
+    }
+    if (FAILED(result)) {
+        (void)finish();
+        return media_foundation_error(result, "audio input media type assignment");
+    }
     result = impl_->writer->BeginWriting();
     if (FAILED(result)) {
         (void)finish();
@@ -161,7 +195,60 @@ Result<void> WindowsMediaFoundationRecorder::open(const std::filesystem::path& p
     impl_->config = config;
     impl_->last_timestamp_ns = 0;
     impl_->has_timestamp = false;
+    impl_->last_audio_timestamp_ns = 0;
+    impl_->has_audio_timestamp = false;
     impl_->open = true;
+    return {};
+#endif
+}
+
+Result<void> WindowsMediaFoundationRecorder::push_interleaved_audio(std::span<const float> samples,
+                                                                    std::uint64_t timestamp_ns) {
+#if !defined(_WIN32)
+    (void)samples;
+    (void)timestamp_ns;
+    return Error{ErrorCode::Unsupported, "Media Foundation recording is only available on Windows"};
+#else
+    if (!impl_->open || impl_->writer == nullptr) {
+        return Error{ErrorCode::Internal, "Media Foundation recorder is not open"};
+    }
+    if (samples.empty() || samples.size() % 2u != 0u) {
+        return Error{ErrorCode::InvalidArgument, "Recorded audio must contain stereo interleaved samples"};
+    }
+    if (impl_->has_audio_timestamp && timestamp_ns <= impl_->last_audio_timestamp_ns) {
+        return Error{ErrorCode::InvalidArgument, "Recording audio timestamps must be strictly increasing"};
+    }
+
+    const auto byte_count = samples.size_bytes();
+    if (byte_count > std::numeric_limits<DWORD>::max()) {
+        return Error{ErrorCode::InvalidArgument, "Recorded audio buffer is too large"};
+    }
+    Microsoft::WRL::ComPtr<IMFMediaBuffer> buffer;
+    auto result = MFCreateMemoryBuffer(static_cast<DWORD>(byte_count), &buffer);
+    if (FAILED(result)) return media_foundation_error(result, "audio buffer creation");
+    BYTE* destination = nullptr;
+    DWORD max_length = 0;
+    DWORD current_length = 0;
+    result = buffer->Lock(&destination, &max_length, &current_length);
+    if (FAILED(result)) return media_foundation_error(result, "audio buffer lock");
+    std::copy(samples.begin(), samples.end(), reinterpret_cast<float*>(destination));
+    result = buffer->Unlock();
+    if (FAILED(result)) return media_foundation_error(result, "audio buffer unlock");
+    result = buffer->SetCurrentLength(static_cast<DWORD>(byte_count));
+    if (FAILED(result)) return media_foundation_error(result, "audio buffer sizing");
+
+    Microsoft::WRL::ComPtr<IMFSample> sample;
+    result = MFCreateSample(&sample);
+    if (SUCCEEDED(result)) result = sample->AddBuffer(buffer.Get());
+    if (SUCCEEDED(result)) result = sample->SetSampleTime(static_cast<LONGLONG>(timestamp_ns / 100u));
+    if (SUCCEEDED(result)) {
+        const auto frames = samples.size() / 2u;
+        result = sample->SetSampleDuration(static_cast<LONGLONG>(frames * 10000000ull / 48000ull));
+    }
+    if (SUCCEEDED(result)) result = impl_->writer->WriteSample(impl_->audio_stream_index, sample.Get());
+    if (FAILED(result)) return media_foundation_error(result, "audio write");
+    impl_->last_audio_timestamp_ns = timestamp_ns;
+    impl_->has_audio_timestamp = true;
     return {};
 #endif
 }

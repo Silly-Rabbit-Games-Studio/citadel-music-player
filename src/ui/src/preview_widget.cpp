@@ -15,7 +15,7 @@ QWidget* create_preview_widget(StudioController&, QWidget* parent) {
     title->setObjectName("preview-panel-label");
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
-    auto* description = new QLabel("Preview is idle until a capture source is added.", panel);
+    auto* description = new QLabel("Primary display capture starts when Record is pressed.", panel);
     description->setAlignment(Qt::AlignCenter);
     layout->addWidget(description);
     return panel;

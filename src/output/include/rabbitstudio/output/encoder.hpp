@@ -34,6 +34,11 @@ struct EncoderDescriptor {
     bool hardware{false};
 };
 
+struct LiveEncoderSupport {
+    bool h264{false};
+    bool aac{false};
+};
+
 struct VideoFrame {
     std::uint64_t timestamp_ns{0};
     std::span<const std::byte> pixels;
@@ -82,5 +87,6 @@ private:
 };
 
 Result<void> validate_media_foundation_encoder_config(const EncoderConfig& config);
+Result<LiveEncoderSupport> detect_ffmpeg_live_encoder_support();
 
 }  // namespace rabbitstudio

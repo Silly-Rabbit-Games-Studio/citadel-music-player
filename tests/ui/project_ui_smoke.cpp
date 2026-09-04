@@ -2,8 +2,18 @@
 
 #include <QApplication>
 #include <QByteArray>
+#include <QComboBox>
+#include <QCheckBox>
+#include <QDialog>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
 #include <QPushButton>
+#include <QSpinBox>
+#include <QStackedWidget>
+#include <QSlider>
+#include <QTabWidget>
 
 #include "rabbitstudio/ui/studio_controller.hpp"
 #include "rabbitstudio/ui/studio_window.hpp"
@@ -20,11 +30,37 @@ TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
     ASSERT_TRUE(controller.new_project().has_value());
     StudioWindow window(controller);
 
+    EXPECT_EQ(window.windowTitle(), QStringLiteral("Rabbit Studios Video Player"));
+
     EXPECT_NE(window.findChild<QLabel*>("scene-panel-label"), nullptr);
     EXPECT_NE(window.findChild<QLabel*>("preview-panel-label"), nullptr);
     EXPECT_NE(window.findChild<QLabel*>("source-panel-label"), nullptr);
     EXPECT_NE(window.findChild<QLabel*>("audio-panel-label"), nullptr);
     EXPECT_NE(window.findChild<QLabel*>("status-panel-label"), nullptr);
+}
+
+TEST(ProjectUiSmoke, SceneAndMixerPanelsExposeEditableControls) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    auto* scenes = window.findChild<QListWidget*>("scene-list");
+    ASSERT_NE(scenes, nullptr);
+    EXPECT_EQ(scenes->count(), 4);
+    EXPECT_NE(window.findChild<QPushButton*>("add-scene-button"), nullptr);
+    EXPECT_NE(window.findChild<QSlider*>("desktop-audio-volume"), nullptr);
+    EXPECT_NE(window.findChild<QCheckBox*>("desktop-audio-mute"), nullptr);
+    EXPECT_NE(window.findChild<QSlider*>("microphone-volume"), nullptr);
+    EXPECT_NE(window.findChild<QCheckBox*>("microphone-mute"), nullptr);
+
+    scenes->setCurrentRow(2);
+    QApplication::processEvents();
+    EXPECT_EQ(controller.active_scene(), controller.project().scenes[2].id);
 }
 
 TEST(ProjectUiSmoke, WindowOffersMedalBrowserSignIn) {
@@ -42,6 +78,213 @@ TEST(ProjectUiSmoke, WindowOffersMedalBrowserSignIn) {
         found_medal_button = found_medal_button || button->text() == "Sign in to Medal";
     }
     EXPECT_TRUE(found_medal_button);
+}
+
+TEST(ProjectUiSmoke, WindowOffersMedalClipAndImportControls) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    EXPECT_NE(window.findChild<QPushButton*>("medal-save-clip-button"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("medal-import-recording-button"), nullptr);
+    EXPECT_NE(window.findChild<QLineEdit*>("medal-public-key-edit"), nullptr);
+    EXPECT_NE(window.findChild<QLineEdit*>("medal-folder-edit"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("medal-folder-button"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("medal-create-folder-button"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("medal-open-folder-button"), nullptr);
+    auto* send_to_medal = window.findChild<QPushButton*>("medal-import-recording-button");
+    ASSERT_NE(send_to_medal, nullptr);
+    EXPECT_EQ(send_to_medal->text(), "Send Clip to Medal");
+    EXPECT_NE(window.findChild<QPushButton*>("youtube-upload-recording-button"), nullptr);
+}
+
+TEST(ProjectUiSmoke, WindowOffersProviderConnectionControls) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    EXPECT_NE(window.findChild<QWidget*>("connections-panel"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("connect-youtube"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("connect-twitch"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("connect-kick"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("connect-medal"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("configure-rtmp"), nullptr);
+}
+
+TEST(ProjectUiSmoke, WindowOffersOutputAndReplaySettings) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    EXPECT_NE(window.findChild<QPushButton*>("settings-button"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("replay-buffer-button"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("studio-mode-button"), nullptr);
+}
+
+TEST(ProjectUiSmoke, WindowOffersObsMenusAndSourceWorkflow) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    EXPECT_NE(window.findChild<QMenu*>("view-menu"), nullptr);
+    EXPECT_NE(window.findChild<QMenu*>("docks-menu"), nullptr);
+    EXPECT_NE(window.findChild<QMenu*>("scene-collection-menu"), nullptr);
+    EXPECT_NE(window.findChild<QMenu*>("tools-menu"), nullptr);
+    EXPECT_NE(window.findChild<QPushButton*>("add-source-button"), nullptr);
+}
+
+TEST(ProjectUiSmoke, AddSourceDialogOffersGameAndWindowCapture) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    auto* add_source = window.findChild<QPushButton*>("add-source-button");
+    ASSERT_NE(add_source, nullptr);
+    add_source->click();
+
+    auto* dialog = window.findChild<QDialog*>("add-source-dialog");
+    ASSERT_NE(dialog, nullptr);
+    auto* source_types = dialog->findChild<QListWidget*>("source-type-list");
+    ASSERT_NE(source_types, nullptr);
+    EXPECT_NE(source_types->findItems("Game Capture", Qt::MatchExactly).size(), 0);
+    EXPECT_NE(source_types->findItems("Window Capture", Qt::MatchExactly).size(), 0);
+}
+
+TEST(ProjectUiSmoke, ChoosingAWindowSourceSelectsARealNativeCaptureTarget) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    QWidget capture_window;
+    capture_window.setWindowTitle("Rabbit Capture Test Window");
+    capture_window.resize(320, 180);
+    capture_window.show();
+    QApplication::processEvents();
+
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+    window.findChild<QPushButton*>("add-source-button")->click();
+    auto* dialog = window.findChild<QDialog*>("add-source-dialog");
+    ASSERT_NE(dialog, nullptr);
+    auto* source_types = dialog->findChild<QListWidget*>("source-type-list");
+    auto* pages = dialog->findChild<QStackedWidget*>("source-type-pages");
+    ASSERT_NE(source_types, nullptr);
+    ASSERT_NE(pages, nullptr);
+    source_types->setCurrentItem(source_types->findItems("Window Capture", Qt::MatchExactly).front());
+    QApplication::processEvents();
+    auto* picker = pages->currentWidget()->findChild<QComboBox*>("game-window-picker");
+    ASSERT_NE(picker, nullptr);
+    const auto window_index = picker->findText("Rabbit Capture Test Window", Qt::MatchContains);
+    ASSERT_GE(window_index, 0);
+    picker->setCurrentIndex(window_index);
+    dialog->findChild<QPushButton*>("add-source-confirm-button")->click();
+
+    EXPECT_EQ(controller.capture_target().kind, CaptureTargetKind::Window);
+    EXPECT_NE(controller.capture_target().native_id, 0u);
+}
+
+TEST(ProjectUiSmoke, SettingsDialogOffersProviderAndRecordingControls) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    auto* settings = window.findChild<QPushButton*>("settings-button");
+    ASSERT_NE(settings, nullptr);
+    settings->click();
+
+    auto* dialog = window.findChild<QDialog*>("settings-dialog");
+    ASSERT_NE(dialog, nullptr);
+    auto* service = dialog->findChild<QComboBox*>("stream-service-combo");
+    ASSERT_NE(service, nullptr);
+    EXPECT_NE(service->findText("YouTube Live"), -1);
+    EXPECT_NE(service->findText("Twitch"), -1);
+    EXPECT_NE(service->findText("Kick"), -1);
+    EXPECT_NE(service->findText("Facebook Live"), -1);
+    EXPECT_NE(service->findText("Rumble"), -1);
+    EXPECT_NE(service->findText("TikTok Live"), -1);
+    EXPECT_NE(service->findText("SOOP Korea"), -1);
+    EXPECT_NE(service->findText("CHZZK"), -1);
+    EXPECT_NE(service->findText("Bilibili Live"), -1);
+    EXPECT_NE(service->findText("Picarto"), -1);
+    EXPECT_GE(service->count(), 25);
+    EXPECT_EQ(service->findText("DLive"), -1);
+    EXPECT_EQ(service->findText("Trovo"), -1);
+    EXPECT_EQ(service->findText("KakaoTV"), -1);
+    EXPECT_EQ(service->findText("NaverTV"), -1);
+    EXPECT_EQ(service->findText("Mixer"), -1);
+    EXPECT_EQ(service->findText("V LIVE"), -1);
+    EXPECT_EQ(service->findText("Caffeine"), -1);
+    EXPECT_EQ(service->findText("Huajiao"), -1);
+    EXPECT_EQ(service->findText("BLAST.tv"), -1);
+    EXPECT_EQ(service->findText("FACEIT Watch"), -1);
+    EXPECT_EQ(service->findText("SteamTV"), -1);
+    EXPECT_EQ(service->findText("Longzhu"), -1);
+    EXPECT_NE(dialog->findChild<QPushButton*>("connect-account-button"), nullptr);
+    EXPECT_NE(dialog->findChild<QPushButton*>("use-stream-key-button"), nullptr);
+    auto* stream_server = dialog->findChild<QLineEdit*>("stream-server-edit");
+    ASSERT_NE(stream_server, nullptr);
+    service->setCurrentText("Twitch");
+    QApplication::processEvents();
+    EXPECT_EQ(stream_server->text(), "rtmps://live.twitch.tv:443/app");
+    service->setCurrentText("YouTube Live");
+    QApplication::processEvents();
+    EXPECT_EQ(stream_server->text(), "rtmps://a.rtmps.youtube.com/live2");
+    service->setCurrentText("Facebook Live");
+    QApplication::processEvents();
+    EXPECT_EQ(stream_server->text(), "rtmps://live-api-s.facebook.com:443/rtmp");
+    service->setCurrentText("Custom...");
+    QApplication::processEvents();
+    EXPECT_TRUE(stream_server->text().isEmpty());
+    EXPECT_NE(dialog->findChild<QLineEdit*>("stream-key-edit"), nullptr);
+    EXPECT_NE(dialog->findChild<QComboBox*>("recording-format-combo"), nullptr);
+    EXPECT_NE(dialog->findChild<QComboBox*>("video-encoder-combo"), nullptr);
+    EXPECT_NE(dialog->findChild<QLineEdit*>("recording-folder-edit"), nullptr);
+    EXPECT_NE(dialog->findChild<QPushButton*>("recording-folder-button"), nullptr);
+    auto* desktop_audio = dialog->findChild<QComboBox*>("desktop-audio-device-combo");
+    auto* microphone = dialog->findChild<QComboBox*>("microphone-device-combo");
+    ASSERT_NE(desktop_audio, nullptr);
+    ASSERT_NE(microphone, nullptr);
+    EXPECT_GT(desktop_audio->count(), 0);
+    EXPECT_GT(microphone->count(), 0);
+    auto* split_enabled = dialog->findChild<QCheckBox*>("recording-split-enabled");
+    auto* split_hours = dialog->findChild<QSpinBox*>("recording-split-hours");
+    ASSERT_NE(split_enabled, nullptr);
+    ASSERT_NE(split_hours, nullptr);
+    EXPECT_TRUE(split_enabled->isChecked());
+    EXPECT_EQ(split_hours->value(), 3);
+    EXPECT_NE(dialog->findChild<QPushButton*>("replay-buffer-button"), nullptr);
 }
 
 }  // namespace rabbitstudio

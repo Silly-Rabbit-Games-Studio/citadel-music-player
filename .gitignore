@@ -9,3 +9,6 @@
 *.ilk
 *.log
 *.tmp
+/_CPack_Packages/
+/*.zip
+/*.tar.gz

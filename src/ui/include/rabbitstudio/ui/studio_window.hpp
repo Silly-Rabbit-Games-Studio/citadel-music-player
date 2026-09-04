@@ -9,6 +9,7 @@ namespace rabbitstudio {
 
 QWidget* create_scene_panel(StudioController& controller, QWidget* parent);
 QWidget* create_source_panel(StudioController& controller, QWidget* parent);
+QWidget* create_connections_panel(StudioController& controller, QWidget* parent);
 QWidget* create_preview_widget(StudioController& controller, QWidget* parent);
 QWidget* create_audio_mixer_panel(StudioController& controller, QWidget* parent);
 QWidget* create_status_strip(StudioController& controller, QWidget* parent);

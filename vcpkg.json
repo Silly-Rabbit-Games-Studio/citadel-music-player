@@ -3,6 +3,11 @@
   "version-string": "0.1.0",
   "dependencies": [
     {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": ["avcodec", "avformat", "swresample", "swscale"]
+    },
+    {
       "name": "qtbase",
       "default-features": false,
       "features": ["widgets"]

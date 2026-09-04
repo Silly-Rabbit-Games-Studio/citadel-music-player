@@ -208,8 +208,8 @@ Result<std::filesystem::path> MedalBridge::export_recording(const std::filesyste
     std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char character) {
         return static_cast<char>(std::tolower(character));
     });
-    if (extension != ".mkv" && extension != ".mp4") {
-        return Error{ErrorCode::InvalidArgument, "Medal export requires an .mkv or .mp4 recording"};
+    if (extension != ".mkv" && extension != ".mp4" && extension != ".mov" && extension != ".webm") {
+        return Error{ErrorCode::InvalidArgument, "Medal export requires an .mp4, .mkv, .mov, or .webm video"};
     }
     std::filesystem::create_directories(medal_folder, error);
     if (error) {

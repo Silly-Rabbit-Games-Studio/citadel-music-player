@@ -25,4 +25,14 @@ TEST(WindowsAdapterContractTest, StopReturnsToStoppedState) {
     EXPECT_FALSE(source.acquire_frame().has_value());
 }
 
+TEST(WindowsAdapterContractTest, WindowCaptureRejectsAnEmptyNativeWindowId) {
+    FramePool pool(2, 64 * 64 * 4);
+    WindowsGraphicsCaptureSource source(pool);
+
+    const auto result = source.set_target(CaptureTarget{CaptureTargetKind::Window, 0});
+
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error().code, ErrorCode::InvalidArgument);
+}
+
 }  // namespace rabbitstudio

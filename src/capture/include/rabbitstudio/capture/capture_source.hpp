@@ -10,6 +10,13 @@
 
 namespace rabbitstudio {
 
+enum class CaptureTargetKind { PrimaryDisplay, Window, ForegroundWindow };
+
+struct CaptureTarget {
+    CaptureTargetKind kind{CaptureTargetKind::PrimaryDisplay};
+    std::uint64_t native_id{0};
+};
+
 enum class SourceStatusKind {
     Stopped,
     Starting,

@@ -74,6 +74,18 @@ TEST(RecordingTest, RtmpReconnectBackoffIsBounded) {
     EXPECT_LE(output.reconnect_delay(), std::chrono::seconds{30});
 }
 
+TEST(RecordingTest, RtmpRejectsNonRtmpEndpointsBeforeConnecting) {
+    RtmpOutput output;
+    auto config = OutputConfig::test_rtmp();
+    config.endpoint = "https://provider.example/live";
+    config.stream_key = "test-key";
+
+    const auto result = output.open(config);
+
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error().code, ErrorCode::InvalidArgument);
+}
+
 TEST(RecordingTest, NativeMediaFoundationRecorderWritesPlayableMp4) {
 #if !defined(_WIN32)
     GTEST_SKIP() << "Media Foundation recording is Windows-only";
@@ -85,7 +97,9 @@ TEST(RecordingTest, NativeMediaFoundationRecorderWritesPlayableMp4) {
     WindowsMediaFoundationRecorder recorder;
 
     ASSERT_TRUE(recorder.open(path, config).has_value());
+    std::vector<float> audio(4800u * 2u, 0.0f);
     ASSERT_TRUE(recorder.push_bgra_frame(pixels, 0).has_value());
+    ASSERT_TRUE(recorder.push_interleaved_audio(audio, 0).has_value());
     ASSERT_TRUE(recorder.push_bgra_frame(pixels, 33333333).has_value());
     ASSERT_TRUE(recorder.finish().has_value());
 

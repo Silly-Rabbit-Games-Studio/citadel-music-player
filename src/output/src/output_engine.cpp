@@ -21,12 +21,46 @@ Result<void> OutputEngine::start_stream(const EncoderConfig& config) {
     return start_slot(1, config);
 }
 
+Result<void> OutputEngine::start_stream(const OutputConfig& config) {
+    if (config.kind != OutputKind::RtmpStream || config.endpoint.empty() || config.stream_key.empty()) {
+        return Error{ErrorCode::InvalidArgument, "A stream server and stream key are required"};
+    }
+    auto result = start_slot(1, config.encoder);
+    if (!result.has_value()) {
+        return result;
+    }
+    result = stream_target_->open(config);
+    if (!result.has_value()) {
+        stream_.active = false;
+    }
+    return result;
+}
+
+Result<void> OutputEngine::push_stream_packet(const EncodedPacket& packet) {
+    if (!stream_.active) {
+        return Error{ErrorCode::Internal, "Streaming is not active"};
+    }
+    return stream_target_->push(packet);
+}
+
+Result<void> OutputEngine::push_stream_packet(const LiveMediaPacket& packet) {
+    if (!stream_.active) {
+        return Error{ErrorCode::Internal, "Streaming is not active"};
+    }
+    return stream_target_->push_live(packet);
+}
+
 Result<void> OutputEngine::stop_recording() {
     recording_.active = false;
     return {};
 }
 
 Result<void> OutputEngine::stop_stream() {
+    if (stream_.active) {
+        const auto result = stream_target_->finish();
+        stream_.active = false;
+        return result;
+    }
     stream_.active = false;
     return {};
 }

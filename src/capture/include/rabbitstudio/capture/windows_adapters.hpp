@@ -19,6 +19,7 @@ public:
 
     SourceId id() const noexcept override { return id_; }
     Result<void> start(const CaptureConfig& config) override;
+    Result<void> set_target(CaptureTarget target);
     Result<void> stop() override;
     SourceStatus status() const override { return status_; }
     std::optional<CapturedFrame> acquire_frame() override;
@@ -27,6 +28,7 @@ private:
     FramePool& pool_;
     SourceId id_{SourceId::generate()};
     CaptureConfig config_{};
+    CaptureTarget target_{};
     SourceStatus status_{};
     std::unique_ptr<Impl> impl_;
 };

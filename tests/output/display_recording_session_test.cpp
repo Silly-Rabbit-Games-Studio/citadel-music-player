@@ -1,4 +1,5 @@
 #include <chrono>
+#include <stop_token>
 
 #include <gtest/gtest.h>
 
@@ -41,6 +42,20 @@ TEST(DisplayRecordingSessionTest, RejectsNonPositiveDuration) {
 
     ASSERT_FALSE(result.has_value());
     EXPECT_EQ(result.error().code, ErrorCode::InvalidArgument);
+}
+
+TEST(DisplayRecordingSessionTest, HonorsAStopTokenBeforeStartingNativeCapture) {
+    WindowsDisplayRecordingSession session;
+    WindowsDisplayRecordingConfig config;
+    config.output_path = "rabbitstudio-recording.mp4";
+    config.duration = std::chrono::milliseconds{100};
+    std::stop_source stop_source;
+    stop_source.request_stop();
+
+    const auto result = session.run(config, stop_source.get_token());
+
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error().code, ErrorCode::Internal);
 }
 
 }  // namespace

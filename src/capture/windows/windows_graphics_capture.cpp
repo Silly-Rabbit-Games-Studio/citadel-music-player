@@ -83,6 +83,23 @@ WindowsGraphicsCaptureSource::Impl::CaptureItem capture_primary_monitor() {
     return item;
 }
 
+WindowsGraphicsCaptureSource::Impl::CaptureItem capture_window(std::uint64_t native_id) {
+    const auto window = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(native_id));
+    if (window == nullptr || !IsWindow(window)) {
+        throw winrt::hresult_error(E_INVALIDARG);
+    }
+
+    auto factory = winrt::get_activation_factory<
+        WindowsGraphicsCaptureSource::Impl::CaptureItem, IGraphicsCaptureItemInterop>();
+    auto interop = factory.as<IGraphicsCaptureItemInterop>();
+    WindowsGraphicsCaptureSource::Impl::CaptureItem item{nullptr};
+    winrt::check_hresult(interop->CreateForWindow(
+        window,
+        winrt::guid_of<WindowsGraphicsCaptureSource::Impl::CaptureItem>(),
+        winrt::put_abi(item)));
+    return item;
+}
+
 winrt::Windows::Graphics::DirectX::Direct3D11::IDirect3DDevice wrap_device(
     const Microsoft::WRL::ComPtr<ID3D11Device>& device) {
     Microsoft::WRL::ComPtr<IDXGIDevice> dxgi_device;
@@ -158,6 +175,17 @@ WindowsGraphicsCaptureSource::~WindowsGraphicsCaptureSource() {
     (void)stop();
 }
 
+Result<void> WindowsGraphicsCaptureSource::set_target(CaptureTarget target) {
+    if (status_.kind == SourceStatusKind::Running) {
+        return Error{ErrorCode::InvalidArgument, "Capture target cannot change while capture is running"};
+    }
+    if (target.kind == CaptureTargetKind::Window && target.native_id == 0) {
+        return Error{ErrorCode::InvalidArgument, "Window capture requires a valid native window id"};
+    }
+    target_ = target;
+    return {};
+}
+
 Result<void> WindowsGraphicsCaptureSource::start(const CaptureConfig& config) {
     if (config.width == 0 || config.height == 0 || config.frames_per_second == 0 ||
         config.format != PixelFormat::Bgra8) {
@@ -205,8 +233,17 @@ Result<void> WindowsGraphicsCaptureSource::start(const CaptureConfig& config) {
             &feature_level,
             &impl->context));
 
-        stage = "primary monitor capture item";
-        impl->item = capture_primary_monitor();
+        stage = "capture item selection";
+        if (target_.kind == CaptureTargetKind::PrimaryDisplay) {
+            impl->item = capture_primary_monitor();
+        } else {
+            auto native_id = target_.native_id;
+            if (target_.kind == CaptureTargetKind::ForegroundWindow) {
+                native_id = static_cast<std::uint64_t>(
+                    reinterpret_cast<std::uintptr_t>(GetForegroundWindow()));
+            }
+            impl->item = capture_window(native_id);
+        }
         const auto size = winrt::Windows::Graphics::SizeInt32{
             static_cast<std::int32_t>(config.width), static_cast<std::int32_t>(config.height)};
         stage = "capture frame pool creation";

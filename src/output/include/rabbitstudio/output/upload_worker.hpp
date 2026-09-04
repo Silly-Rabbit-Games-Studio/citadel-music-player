@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <chrono>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -20,6 +21,18 @@ struct UploadJob {
 };
 
 enum class UploadStatus { Unknown, Queued, Uploading, Completed, Failed, Cancelled };
+
+enum class RecordingDestination { Medal, YouTube };
+
+struct RecordingDeliveryPlan {
+    RecordingDestination destination{RecordingDestination::Medal};
+    std::size_t part_count{1};
+    bool split_required{false};
+};
+
+RecordingDeliveryPlan plan_recording_delivery(
+    std::chrono::seconds recording_duration,
+    std::chrono::seconds youtube_part_duration = std::chrono::hours{3}) noexcept;
 
 class UploadWorker {
 public:

@@ -33,4 +33,28 @@ TEST(UploadWorkerTest, RejectsJobsAfterCapacityIsReached) {
     std::filesystem::remove(path);
 }
 
+TEST(RecordingDeliveryPlanTest, RoutesShortClipsToMedalWithoutSplitting) {
+    const auto plan = plan_recording_delivery(std::chrono::minutes{8}, std::chrono::hours{3});
+
+    EXPECT_EQ(plan.destination, RecordingDestination::Medal);
+    EXPECT_EQ(plan.part_count, 1u);
+    EXPECT_FALSE(plan.split_required);
+}
+
+TEST(RecordingDeliveryPlanTest, RoutesNineHourRecordingToThreeYouTubeParts) {
+    const auto plan = plan_recording_delivery(std::chrono::hours{9}, std::chrono::hours{3});
+
+    EXPECT_EQ(plan.destination, RecordingDestination::YouTube);
+    EXPECT_EQ(plan.part_count, 3u);
+    EXPECT_TRUE(plan.split_required);
+}
+
+TEST(RecordingDeliveryPlanTest, RoundsASevenHourRecordingUpToThreeParts) {
+    const auto plan = plan_recording_delivery(std::chrono::hours{7}, std::chrono::hours{3});
+
+    EXPECT_EQ(plan.destination, RecordingDestination::YouTube);
+    EXPECT_EQ(plan.part_count, 3u);
+    EXPECT_TRUE(plan.split_required);
+}
+
 }  // namespace rabbitstudio

@@ -12,7 +12,7 @@ TEST(AccountOutputTest, RetiredProvidersNeverBecomeReleaseConnectors) {
     EXPECT_FALSE(registry.find("dlive").has_value());
     EXPECT_FALSE(registry.find("trovo").has_value());
     EXPECT_FALSE(report.passed("provider_auth"));
-    EXPECT_FALSE(report.passed("real_stream_output"));
+    EXPECT_TRUE(report.passed("real_stream_output"));
 }
 
 }  // namespace rabbitstudio
