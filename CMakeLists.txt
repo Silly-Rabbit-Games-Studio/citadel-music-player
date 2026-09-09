@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.27)
 
-set(RABBITSTUDIO_VERSION "0.2.0" CACHE STRING "Stilly Rabbit Studios Music Player version")
+set(RABBITSTUDIO_VERSION "0.2.1" CACHE STRING "Stilly Rabbit Studios Music Player version")
 set(RABBITSTUDIO_EDITION "Lite" CACHE STRING "Stilly Rabbit Studios Music Player edition")
 set_property(CACHE RABBITSTUDIO_EDITION PROPERTY STRINGS Lite Edge)
 project(SillyRabbitStudio VERSION ${RABBITSTUDIO_VERSION} LANGUAGES CXX)

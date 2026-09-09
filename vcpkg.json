@@ -1,6 +1,6 @@
 {
   "name": "silly-rabbit-studio",
-  "version-string": "0.2.0",
+  "version-string": "0.2.1",
   "builtin-baseline": "0397b75952a7c874b68a7d4f9baf8d3c5951b371",
   "dependencies": [
     {

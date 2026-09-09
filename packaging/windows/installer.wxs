@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Stilly Rabbit Studios Music Player" Manufacturer="Stilly Rabbit Studios" Version="0.2.0.0"
+  <Package Name="Stilly Rabbit Studios Music Player" Manufacturer="Stilly Rabbit Studios" Version="0.2.1.0"
            UpgradeCode="00000000-0000-0000-0000-000000000001">
     <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
     <Feature Id="MainFeature" Title="Stilly Rabbit Studios Music Player" Level="1">
