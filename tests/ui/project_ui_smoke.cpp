@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <QApplication>
+#include <QFile>
+#include <QIcon>
 #include <QAction>
 #include <QByteArray>
 #include <QComboBox>
@@ -23,17 +25,21 @@
 namespace rabbitstudio {
 
 TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
+    Q_INIT_RESOURCE(rabbitstudio_ui);
     qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
     int argc = 1;
     char application_name[] = "rabbitstudio_ui_tests";
     char* argv[] = {application_name, nullptr};
     QApplication application(argc, argv);
+    EXPECT_TRUE(QFile::exists(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.ico")));
+    EXPECT_FALSE(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.ico")).isNull());
     QSettings(QStringLiteral("Stilly Rabbit Studios"), QStringLiteral("Stilly Rabbit Studios Music Player")).clear();
     StudioController controller;
     ASSERT_TRUE(controller.new_project().has_value());
     StudioWindow window(controller);
 
-    EXPECT_EQ(window.windowTitle(), QStringLiteral("Stilly Rabbit Studios Music Player"));
+    EXPECT_TRUE(window.windowTitle().startsWith(QStringLiteral("Stilly Rabbit Studios Music Player - ")));
+    EXPECT_TRUE(window.windowTitle().endsWith(QStringLiteral(" Edition")));
     EXPECT_FALSE(window.windowIcon().isNull());
     const auto* auto_updates = window.findChild<QAction*>("help-auto-update-action");
     ASSERT_NE(auto_updates, nullptr);

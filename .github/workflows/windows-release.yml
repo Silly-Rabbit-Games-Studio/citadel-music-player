@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    strategy:
+      matrix:
+        edition: [Lite, Edge]
 
     steps:
       - name: Check out source
@@ -40,7 +43,8 @@ jobs:
           cmake -S . -B build/release -G "Visual Studio 17 2022" -A x64 `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DRABBITSTUDIO_BUILD_TESTS=ON `
-            -DRABBITSTUDIO_VERSION="$version"
+            "-DRABBITSTUDIO_VERSION:STRING=$version" `
+            -DRABBITSTUDIO_EDITION="${{ matrix.edition }}"
 
       - name: Build
         run: cmake --build build/release --config Release --parallel
@@ -55,4 +59,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: "*.exe"
+          files: "*${{ matrix.edition }}*.exe"

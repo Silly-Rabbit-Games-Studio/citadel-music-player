@@ -48,6 +48,7 @@ std::filesystem::path project_path(int argc, char** argv) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    Q_INIT_RESOURCE(rabbitstudio_ui);
     QApplication application(argc, argv);
     rabbitstudio::StudioController controller;
     if (!controller.new_project().has_value()) {

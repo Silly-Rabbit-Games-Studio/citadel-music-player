@@ -1,5 +1,5 @@
 <RCC>
   <qresource prefix="/rabbitstudio">
-    <file alias="icons/rabbit-studio-music.png">icons/rabbit-studio-music.png</file>
+    <file alias="icons/rabbit-studio-music.ico">icons/rabbit-studio-music.ico</file>
   </qresource>
 </RCC>

@@ -54,6 +54,12 @@ constexpr auto kUpdateFeedUrl =
     "https://api.github.com/repos/gameforgecollective/rabbit-studios-video-player/releases/latest";
 constexpr auto kUpdateIntervalHours = 24;
 constexpr auto kAppVersion = RABBITSTUDIO_APP_VERSION;
+constexpr auto kAppEdition = RABBITSTUDIO_EDITION;
+
+QString app_display_name() {
+    return QStringLiteral("Stilly Rabbit Studios Music Player - ")
+        + QString::fromLatin1(kAppEdition) + QStringLiteral(" Edition");
+}
 
 QAction* add_menu_action(QMenu* menu, const QString& text, const char* object_name, bool checkable = false) {
     auto* action = menu->addAction(text);
@@ -63,7 +69,7 @@ QAction* add_menu_action(QMenu* menu, const QString& text, const char* object_na
 }
 
 QSettings app_settings() {
-    return QSettings(QStringLiteral(kAppOrganization), QStringLiteral(kAppName));
+    return QSettings(QString::fromLatin1(kAppOrganization), QString::fromLatin1(kAppName));
 }
 
 QVector<int> parse_version_tokens(const QString& version) {
@@ -427,9 +433,10 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
 
 StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     : QMainWindow(parent), controller_(controller) {
+    Q_INIT_RESOURCE(rabbitstudio_ui);
     setObjectName("studio-window");
-    setWindowTitle(QStringLiteral(kAppName));
-    setWindowIcon(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.png")));
+    setWindowTitle(app_display_name());
+    setWindowIcon(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.ico")));
     resize(1100, 700);
 
     auto* file_menu = menuBar()->addMenu("&File");
@@ -504,12 +511,12 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     add_menu_action(help_menu, "About Stilly Rabbit Studios Music Player", "help-about-action");
     auto* update_manager = new QNetworkAccessManager(this);
     const auto check_updates = [this, update_manager](bool user_initiated) {
-        QNetworkRequest request(QUrl(QStringLiteral(kUpdateFeedUrl)));
+        QNetworkRequest request(QUrl(QString::fromLatin1(kUpdateFeedUrl)));
         request.setRawHeader("User-Agent",
                             QByteArray("Stilly-Rabbit-Studios/") + QByteArray(kAppVersion));
         request.setRawHeader("Accept", "application/vnd.github+json");
         auto* reply = update_manager->get(request);
-        QObject::connect(reply, &QNetworkReply::finished, this, [reply, this, user_initiated]() {
+        QObject::connect(reply, &QNetworkReply::finished, this, [reply, update_manager, this, user_initiated]() {
             remember_update_check_time();
             if (reply->error() != QNetworkReply::NoError) {
                 if (user_initiated) {
@@ -545,15 +552,15 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
                     break;
                 }
             }
-            const bool new_release = is_version_newer(remote_version, QStringLiteral(kAppVersion));
+            const bool new_release = is_version_newer(remote_version, QString::fromLatin1(kAppVersion));
             if (new_release) {
-                const auto release_link = release_url.isEmpty() ? QStringLiteral(kUpdateUrl) : release_url;
+                const auto release_link = release_url.isEmpty() ? QString::fromLatin1(kUpdateUrl) : release_url;
                 const auto update_text = (installer_url.isEmpty()
                     ? QString("A newer version is available (%1). You are running %2.\n\n"
                               "Open the releases page now?")
                     : QString("A newer version is available (%1). You are running %2.\n\n"
                               "Download and run the official installer now?"))
-                        .arg(remote_version, QStringLiteral(kAppVersion));
+                        .arg(remote_version, QString::fromLatin1(kAppVersion));
                 const auto response = QMessageBox::information(
                     this, "Update Available", update_text, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
                 if (response == QMessageBox::Yes) {
@@ -574,7 +581,7 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
                                              destination->write(download_reply->readAll());
                                          });
                         QObject::connect(download_reply, &QNetworkReply::finished, this,
-                                         [download_reply, destination, download_path, this]() {
+                                         [download_reply, destination, download_path, update_manager, this]() {
                                              destination->write(download_reply->readAll());
                                              const bool saved = download_reply->error() == QNetworkReply::NoError
                                                  && destination->commit();

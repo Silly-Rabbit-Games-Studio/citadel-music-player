@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.27)
 
 set(RABBITSTUDIO_VERSION "0.2.0" CACHE STRING "Stilly Rabbit Studios Music Player version")
+set(RABBITSTUDIO_EDITION "Lite" CACHE STRING "Stilly Rabbit Studios Music Player edition")
+set_property(CACHE RABBITSTUDIO_EDITION PROPERTY STRINGS Lite Edge)
 project(SillyRabbitStudio VERSION ${RABBITSTUDIO_VERSION} LANGUAGES CXX)
 
 option(RABBITSTUDIO_BUILD_TESTS "Build unit and integration tests" ON)
@@ -16,11 +18,16 @@ find_package(FFMPEG QUIET)
 
 function(rabbitstudio_deploy_qt_platform_plugins target)
     set(plugin_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/platforms")
+    set(imageformat_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/imageformats")
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/platforms"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/imageformats"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "$<IF:$<CONFIG:Debug>,${plugin_root}/qwindowsd.dll,${plugin_root}/qwindows.dll>"
             "$<TARGET_FILE_DIR:${target}>/platforms/$<IF:$<CONFIG:Debug>,qwindowsd.dll,qwindows.dll>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${imageformat_root}/qico.dll"
+            "$<TARGET_FILE_DIR:${target}>/imageformats/qico.dll"
         VERBATIM
     )
 endfunction()
@@ -134,7 +141,6 @@ endif()
 rabbitstudio_enable_warnings(rabbitstudio_output)
 
 add_library(rabbitstudio_ui STATIC
-    resources/rabbitstudio_ui.qrc
     src/ui/src/studio_controller.cpp
     src/ui/src/studio_window.cpp
     src/ui/src/scene_panel.cpp
@@ -149,7 +155,9 @@ add_library(rabbitstudio_ui STATIC
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
 target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio Qt6::Widgets Qt6::Network)
-target_compile_definitions(rabbitstudio_ui PRIVATE "RABBITSTUDIO_APP_VERSION=\"${PROJECT_VERSION}\"")
+target_compile_definitions(rabbitstudio_ui PRIVATE
+    "RABBITSTUDIO_APP_VERSION=\"${PROJECT_VERSION}\""
+    "RABBITSTUDIO_EDITION=\"${RABBITSTUDIO_EDITION}\"")
 rabbitstudio_enable_warnings(rabbitstudio_ui)
 
 add_library(rabbitstudio_platforms STATIC
@@ -234,7 +242,10 @@ add_executable(rabbitstudio_native_live_stream_smoke tools/native_live_stream_sm
 target_link_libraries(rabbitstudio_native_live_stream_smoke PRIVATE rabbitstudio_output)
 rabbitstudio_enable_warnings(rabbitstudio_native_live_stream_smoke)
 
-add_executable(rabbitstudio apps/studio/main.cpp)
+add_executable(rabbitstudio
+    apps/studio/main.cpp
+    resources/rabbitstudio_ui.qrc
+)
 if(WIN32)
     target_sources(rabbitstudio PRIVATE resources/windows/rabbitstudio.rc)
     set_target_properties(rabbitstudio PROPERTIES WIN32_EXECUTABLE TRUE)
@@ -253,22 +264,23 @@ install(FILES resources/icons/rabbit-studio.png resources/icons/rabbit-studio.ic
               resources/icons/rabbit-studio-music.png resources/icons/rabbit-studio-music.ico
         DESTINATION resources/icons)
 
-set(CPACK_PACKAGE_NAME "Stilly Rabbit Studios Music Player")
+set(RABBITSTUDIO_PRODUCT_NAME "Stilly Rabbit Studios Music Player - ${RABBITSTUDIO_EDITION} Edition")
+set(CPACK_PACKAGE_NAME "${RABBITSTUDIO_PRODUCT_NAME}")
 set(CPACK_PACKAGE_VENDOR "Stilly Rabbit Studios")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Private OBS-style streaming and recording studio")
-set(CPACK_PACKAGE_INSTALL_DIRECTORY "Stilly Rabbit Studios Music Player")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "${RABBITSTUDIO_PRODUCT_NAME}")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
-set(CPACK_NSIS_DISPLAY_NAME "Stilly Rabbit Studios Music Player")
-set(CPACK_NSIS_PACKAGE_NAME "Stilly Rabbit Studios Music Player")
+set(CPACK_NSIS_DISPLAY_NAME "${RABBITSTUDIO_PRODUCT_NAME}")
+set(CPACK_NSIS_PACKAGE_NAME "${RABBITSTUDIO_PRODUCT_NAME}")
 set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
 set(CPACK_NSIS_MODIFY_PATH OFF)
 set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio-music.ico")
 set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio-music.ico")
 set(CPACK_NSIS_INSTALLED_ICON_NAME "rabbitstudio.exe")
 set(CPACK_NSIS_CREATE_ICONS_EXTRA
-    "SetShellVarContext current\nCreateShortCut \\\"$DESKTOP\\\\Stilly Rabbit Studios Music Player.lnk\\\" \\\"$INSTDIR\\\\rabbitstudio.exe\\\"")
+    "SetShellVarContext current\nCreateShortCut \\\"$DESKTOP\\\\${RABBITSTUDIO_PRODUCT_NAME}.lnk\\\" \\\"$INSTDIR\\\\rabbitstudio.exe\\\"")
 set(CPACK_NSIS_DELETE_ICONS_EXTRA
-    "SetShellVarContext current\nDelete \\\"$DESKTOP\\\\Stilly Rabbit Studios Music Player.lnk\\\"")
+    "SetShellVarContext current\nDelete \\\"$DESKTOP\\\\${RABBITSTUDIO_PRODUCT_NAME}.lnk\\\"")
 include(CPack)
 
 if(RABBITSTUDIO_BUILD_TESTS)
@@ -359,6 +371,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
         tests/ui/studio_controller_test.cpp
         tests/ui/project_ui_smoke.cpp
         tests/ui/profile_panel_test.cpp
+        resources/rabbitstudio_ui.qrc
     )
     target_link_libraries(rabbitstudio_ui_tests PRIVATE rabbitstudio_ui GTest::gtest_main Qt6::Widgets)
     target_include_directories(rabbitstudio_ui_tests PRIVATE src/ui/include)
