@@ -27,6 +27,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QSplitter>
 #include <QSaveFile>
 #include <QSpinBox>
 #include <QNetworkAccessManager>
@@ -436,7 +437,7 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     Q_INIT_RESOURCE(rabbitstudio_ui);
     setObjectName("studio-window");
     setWindowTitle(app_display_name());
-    setWindowIcon(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.ico")));
+    setWindowIcon(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")));
     resize(1100, 700);
 
     auto* file_menu = menuBar()->addMenu("&File");
@@ -648,25 +649,41 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     auto* transition_panel = create_transition_panel(central);
     auto* diagnostics_panel = create_diagnostics_panel(central);
 
-    auto* body = new QHBoxLayout();
-    auto* left = new QVBoxLayout();
+    auto* body = new QSplitter(Qt::Horizontal, central);
+    body->setObjectName("main-content-splitter");
+    body->setChildrenCollapsible(false);
+
+    auto* left_container = new QWidget(body);
+    auto* left = new QVBoxLayout(left_container);
+    left->setContentsMargins(0, 0, 0, 0);
     left->addWidget(scenes_panel, 1);
     left->addWidget(sources_panel, 2);
-    body->addLayout(left, 1);
-    body->addWidget(preview_panel, 4);
-    auto* right = new QVBoxLayout();
+    body->addWidget(left_container);
+    body->addWidget(preview_panel);
+
+    auto* right_container = new QWidget(body);
+    auto* right = new QVBoxLayout(right_container);
+    right->setContentsMargins(0, 0, 0, 0);
     right->addWidget(connections_panel, 2);
     right->addWidget(create_profile_panel(controller_, central));
     right->addWidget(create_hotkey_panel(central));
     right->addWidget(create_controls_panel(controller_, central), 2);
-    body->addLayout(right, 2);
-    root->addLayout(body, 1);
+    body->addWidget(right_container);
+    body->setStretchFactor(0, 1);
+    body->setStretchFactor(1, 4);
+    body->setStretchFactor(2, 2);
+    root->addWidget(body, 1);
 
-    auto* bottom = new QHBoxLayout();
-    bottom->addWidget(audio_panel, 3);
-    bottom->addWidget(transition_panel, 2);
-    bottom->addWidget(diagnostics_panel, 2);
-    root->addLayout(bottom);
+    auto* bottom = new QSplitter(Qt::Horizontal, central);
+    bottom->setObjectName("bottom-dock-splitter");
+    bottom->setChildrenCollapsible(false);
+    bottom->addWidget(audio_panel);
+    bottom->addWidget(transition_panel);
+    bottom->addWidget(diagnostics_panel);
+    bottom->setStretchFactor(0, 3);
+    bottom->setStretchFactor(1, 2);
+    bottom->setStretchFactor(2, 2);
+    root->addWidget(bottom);
     auto* status_panel = create_status_strip(controller_, central);
     status_label_ = status_panel->findChild<QLabel*>("status-panel-label");
     root->addWidget(status_panel);

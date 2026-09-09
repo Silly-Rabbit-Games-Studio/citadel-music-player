@@ -16,6 +16,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QSlider>
+#include <QSplitter>
 #include <QSettings>
 #include <QTabWidget>
 
@@ -31,8 +32,8 @@ TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
     char application_name[] = "rabbitstudio_ui_tests";
     char* argv[] = {application_name, nullptr};
     QApplication application(argc, argv);
-    EXPECT_TRUE(QFile::exists(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.ico")));
-    EXPECT_FALSE(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.ico")).isNull());
+    EXPECT_TRUE(QFile::exists(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")));
+    EXPECT_FALSE(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")).isNull());
     QSettings(QStringLiteral("Stilly Rabbit Studios"), QStringLiteral("Stilly Rabbit Studios Music Player")).clear();
     StudioController controller;
     ASSERT_TRUE(controller.new_project().has_value());
@@ -74,6 +75,26 @@ TEST(ProjectUiSmoke, SceneAndMixerPanelsExposeEditableControls) {
     scenes->setCurrentRow(2);
     QApplication::processEvents();
     EXPECT_EQ(controller.active_scene(), controller.project().scenes[2].id);
+}
+
+TEST(ProjectUiSmoke, StudioAreasCanBeResizedWithSplitters) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    const auto* main_splitter = window.findChild<QSplitter*>("main-content-splitter");
+    const auto* bottom_splitter = window.findChild<QSplitter*>("bottom-dock-splitter");
+    ASSERT_NE(main_splitter, nullptr);
+    ASSERT_NE(bottom_splitter, nullptr);
+    EXPECT_EQ(main_splitter->orientation(), Qt::Horizontal);
+    EXPECT_EQ(bottom_splitter->orientation(), Qt::Horizontal);
+    EXPECT_EQ(main_splitter->count(), 3);
+    EXPECT_EQ(bottom_splitter->count(), 3);
 }
 
 TEST(ProjectUiSmoke, WindowOffersMedalBrowserSignIn) {
