@@ -7,9 +7,10 @@ option(RABBITSTUDIO_BUILD_TESTS "Build unit and integration tests" ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_AUTORCC ON)
 
 include(cmake/RabbitWarnings.cmake)
-find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets)
+find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network)
 find_package(FFMPEG QUIET)
 
 function(rabbitstudio_deploy_qt_platform_plugins target)
@@ -132,6 +133,7 @@ endif()
 rabbitstudio_enable_warnings(rabbitstudio_output)
 
 add_library(rabbitstudio_ui STATIC
+    resources/rabbitstudio_ui.qrc
     src/ui/src/studio_controller.cpp
     src/ui/src/studio_window.cpp
     src/ui/src/scene_panel.cpp
@@ -145,7 +147,8 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/diagnostics_panel.cpp
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
-target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio Qt6::Widgets)
+target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio Qt6::Widgets Qt6::Network)
+target_compile_definitions(rabbitstudio_ui PRIVATE "RABBITSTUDIO_APP_VERSION=\"${PROJECT_VERSION}\"")
 rabbitstudio_enable_warnings(rabbitstudio_ui)
 
 add_library(rabbitstudio_platforms STATIC
@@ -245,24 +248,26 @@ install(DIRECTORY "$<TARGET_FILE_DIR:rabbitstudio>/"
     FILES_MATCHING PATTERN "*.dll"
 )
 install(FILES resources/providers.json DESTINATION resources)
-install(FILES resources/icons/rabbit-studio.png resources/icons/rabbit-studio.ico DESTINATION resources/icons)
+install(FILES resources/icons/rabbit-studio.png resources/icons/rabbit-studio.ico
+              resources/icons/rabbit-studio-music.png resources/icons/rabbit-studio-music.ico
+        DESTINATION resources/icons)
 
-set(CPACK_PACKAGE_NAME "Rabbit Studios Video Player")
-set(CPACK_PACKAGE_VENDOR "Rabbit Studios")
+set(CPACK_PACKAGE_NAME "Stilly Rabbit Studios Music Player")
+set(CPACK_PACKAGE_VENDOR "Stilly Rabbit Studios")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Private OBS-style streaming and recording studio")
-set(CPACK_PACKAGE_INSTALL_DIRECTORY "Rabbit Studios Video Player")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "Stilly Rabbit Studios Music Player")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
-set(CPACK_NSIS_DISPLAY_NAME "Rabbit Studios Video Player")
-set(CPACK_NSIS_PACKAGE_NAME "Rabbit Studios Video Player")
+set(CPACK_NSIS_DISPLAY_NAME "Stilly Rabbit Studios Music Player")
+set(CPACK_NSIS_PACKAGE_NAME "Stilly Rabbit Studios Music Player")
 set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
 set(CPACK_NSIS_MODIFY_PATH OFF)
-set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio.ico")
-set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio.ico")
+set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio-music.ico")
+set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/rabbit-studio-music.ico")
 set(CPACK_NSIS_INSTALLED_ICON_NAME "rabbitstudio.exe")
 set(CPACK_NSIS_CREATE_ICONS_EXTRA
-    "SetShellVarContext current\nCreateShortCut \\\"$DESKTOP\\\\Rabbit Studios Video Player.lnk\\\" \\\"$INSTDIR\\\\rabbitstudio.exe\\\"")
+    "SetShellVarContext current\nCreateShortCut \\\"$DESKTOP\\\\Stilly Rabbit Studios Music Player.lnk\\\" \\\"$INSTDIR\\\\rabbitstudio.exe\\\"")
 set(CPACK_NSIS_DELETE_ICONS_EXTRA
-    "SetShellVarContext current\nDelete \\\"$DESKTOP\\\\Rabbit Studios Video Player.lnk\\\"")
+    "SetShellVarContext current\nDelete \\\"$DESKTOP\\\\Stilly Rabbit Studios Music Player.lnk\\\"")
 include(CPack)
 
 if(RABBITSTUDIO_BUILD_TESTS)

@@ -10,7 +10,7 @@
     {
       "name": "qtbase",
       "default-features": false,
-      "features": ["widgets"]
+      "features": ["network", "widgets"]
     },
     "gtest"
   ]

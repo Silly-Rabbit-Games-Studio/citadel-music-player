@@ -41,7 +41,7 @@ void add_provider_row(QFormLayout* layout,
 }
 
 QSettings app_settings() {
-    return QSettings(QStringLiteral("Rabbit Studios"), QStringLiteral("Rabbit Studios Video Player"));
+    return QSettings(QStringLiteral("Stilly Rabbit Studios"), QStringLiteral("Stilly Rabbit Studios Music Player"));
 }
 
 QString default_medal_folder() {
@@ -73,6 +73,9 @@ QWidget* create_connections_panel(StudioController& controller, QWidget* parent)
     add_provider_row(providers, panel, "connect-youtube", "YouTube Live", "https://www.youtube.com/live", "Connect");
     add_provider_row(providers, panel, "connect-twitch", "Twitch", "https://www.twitch.tv", "Connect");
     add_provider_row(providers, panel, "connect-kick", "Kick", "https://kick.com", "Connect");
+    add_provider_row(providers, panel, "connect-facebook", "Facebook Live", "https://www.facebook.com/live", "Connect");
+    add_provider_row(providers, panel, "connect-tiktok", "TikTok Live", "https://www.tiktok.com/live", "Connect");
+    add_provider_row(providers, panel, "connect-prime", "Prime Video", "https://www.primevideo.com", "Open");
     add_provider_row(providers, panel, "connect-medal", "Medal", "https://medal.tv", "Open");
     add_provider_row(providers, panel, "configure-rtmp", "Custom RTMP", "https://obsproject.com/kb/stream-connection", "Configure");
     layout->addLayout(providers);
@@ -202,19 +205,19 @@ QWidget* create_connections_panel(StudioController& controller, QWidget* parent)
         medal_status->setText("Medal opened. Use its Live sharing controls to share gameplay with friends.");
     });
     QObject::connect(save_clip, &QPushButton::clicked, medal_group,
-                     [public_key, duration, medal_status]() {
-                         if (public_key->text().trimmed().isEmpty()) {
-                             medal_status->setText("Enter the Medal public key to enable the local Save Clip trigger.");
-                             return;
-                         }
-                         MedalClipRequest request;
-                         request.public_key = public_key->text().trimmed().toStdString();
-                         request.event_id = "rabbitstudio-" + std::to_string(QDateTime::currentMSecsSinceEpoch());
-                         request.event_name = "Rabbit Studios Video Player highlight";
-                         request.duration_seconds = static_cast<std::uint32_t>(duration->value());
-                         MedalLocalApiClient client;
-                         const auto result = MedalBridge::trigger_clip(request, client);
-                         medal_status->setText(result.has_value()
+                         [public_key, duration, medal_status]() {
+                             if (public_key->text().trimmed().isEmpty()) {
+                                 medal_status->setText("Enter the Medal public key to enable the local Save Clip trigger.");
+                                 return;
+                             }
+                             MedalClipRequest request;
+                             request.public_key = public_key->text().trimmed().toStdString();
+                             request.event_id = "rabbitstudio-" + std::to_string(QDateTime::currentMSecsSinceEpoch());
+                             request.event_name = "Stilly Rabbit Studios Music Player highlight";
+                             request.duration_seconds = static_cast<std::uint32_t>(duration->value());
+                             MedalLocalApiClient client;
+                             const auto result = MedalBridge::trigger_clip(request, client);
+                             medal_status->setText(result.has_value()
                                                    ? "Medal clip saved."
                                                    : QString("Medal clip failed: %1")
                                                          .arg(QString::fromStdString(result.error().message)));
@@ -242,7 +245,7 @@ QWidget* create_connections_panel(StudioController& controller, QWidget* parent)
         }
         const auto result = MedalBridge::export_recording(
             std::filesystem::path(source.toStdWString()), std::filesystem::path(medal_folder->text().toStdWString()),
-            "Rabbit Studios Video Player Clip");
+            "Stilly Rabbit Studios Music Player Clip");
         medal_status->setText(result.has_value()
                                   ? QString("Recording copied to %1. Open Medal to finish the upload.")
                                         .arg(QString::fromStdString(result.value().string()))

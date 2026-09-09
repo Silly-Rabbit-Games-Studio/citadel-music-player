@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
 #if defined(_WIN32)
     HWND test_window = nullptr;
     if (self_window_requested) {
-        test_window = CreateWindowExW(0, L"STATIC", L"Rabbit Studios Video Player Native Window Capture Smoke",
+        test_window = CreateWindowExW(0, L"STATIC", L"Stilly Rabbit Studios Music Player Native Window Capture Smoke",
                                       WS_OVERLAPPEDWINDOW | WS_VISIBLE, 100, 100,
                                       static_cast<int>(width), static_cast<int>(height),
                                       nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);

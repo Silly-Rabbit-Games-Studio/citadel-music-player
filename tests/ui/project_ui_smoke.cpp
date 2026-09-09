@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <QApplication>
+#include <QAction>
 #include <QByteArray>
 #include <QComboBox>
 #include <QCheckBox>
@@ -13,6 +14,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QSlider>
+#include <QSettings>
 #include <QTabWidget>
 
 #include "rabbitstudio/ui/studio_controller.hpp"
@@ -26,11 +28,16 @@ TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
     char application_name[] = "rabbitstudio_ui_tests";
     char* argv[] = {application_name, nullptr};
     QApplication application(argc, argv);
+    QSettings(QStringLiteral("Stilly Rabbit Studios"), QStringLiteral("Stilly Rabbit Studios Music Player")).clear();
     StudioController controller;
     ASSERT_TRUE(controller.new_project().has_value());
     StudioWindow window(controller);
 
-    EXPECT_EQ(window.windowTitle(), QStringLiteral("Rabbit Studios Video Player"));
+    EXPECT_EQ(window.windowTitle(), QStringLiteral("Stilly Rabbit Studios Music Player"));
+    EXPECT_FALSE(window.windowIcon().isNull());
+    const auto* auto_updates = window.findChild<QAction*>("help-auto-update-action");
+    ASSERT_NE(auto_updates, nullptr);
+    EXPECT_TRUE(auto_updates->isChecked());
 
     EXPECT_NE(window.findChild<QLabel*>("scene-panel-label"), nullptr);
     EXPECT_NE(window.findChild<QLabel*>("preview-panel-label"), nullptr);

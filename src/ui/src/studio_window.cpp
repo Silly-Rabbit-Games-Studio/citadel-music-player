@@ -2,26 +2,43 @@
 
 #include <filesystem>
 
+#include <QByteArray>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QDesktopServices>
+#include <QDir>
 #include <QDialog>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QAction>
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QIcon>
+#include <QMessageBox>
 #include <QComboBox>
+#include <QDateTime>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QMenu>
 #include <QMenuBar>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QSaveFile>
 #include <QSpinBox>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QStringList>
+#include <QVector>
 #include <QTabWidget>
 #include <QTimer>
 #include <QUrl>
+#include <QStandardPaths>
+#include <QProcess>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -30,6 +47,13 @@
 
 namespace rabbitstudio {
 namespace {
+constexpr auto kAppOrganization = "Stilly Rabbit Studios";
+constexpr auto kAppName = "Stilly Rabbit Studios Music Player";
+constexpr auto kUpdateUrl = "https://github.com/gameforgecollective/rabbit-studios-video-player/releases/latest";
+constexpr auto kUpdateFeedUrl =
+    "https://api.github.com/repos/gameforgecollective/rabbit-studios-video-player/releases/latest";
+constexpr auto kUpdateIntervalHours = 24;
+constexpr auto kAppVersion = RABBITSTUDIO_APP_VERSION;
 
 QAction* add_menu_action(QMenu* menu, const QString& text, const char* object_name, bool checkable = false) {
     auto* action = menu->addAction(text);
@@ -39,7 +63,52 @@ QAction* add_menu_action(QMenu* menu, const QString& text, const char* object_na
 }
 
 QSettings app_settings() {
-    return QSettings(QStringLiteral("Rabbit Studios"), QStringLiteral("Rabbit Studios Video Player"));
+    return QSettings(QStringLiteral(kAppOrganization), QStringLiteral(kAppName));
+}
+
+QVector<int> parse_version_tokens(const QString& version) {
+    QVector<int> tokens;
+    const auto normalized = version.trimmed().startsWith('v') ? version.trimmed().mid(1) : version.trimmed();
+    const auto parts = normalized.split('.', Qt::SkipEmptyParts);
+    tokens.reserve(parts.size());
+    for (const auto& part : parts) {
+        bool ok = false;
+        const int value = part.toInt(&ok, 10);
+        tokens.push_back(ok ? value : 0);
+    }
+    return tokens;
+}
+
+bool is_version_newer(const QString& remote_version, const QString& local_version) {
+    const auto remote = parse_version_tokens(remote_version);
+    const auto local = parse_version_tokens(local_version);
+    const int count = qMax(remote.size(), local.size());
+    for (int index = 0; index < count; ++index) {
+        const int remote_token = index < remote.size() ? remote.at(index) : 0;
+        const int local_token = index < local.size() ? local.at(index) : 0;
+        if (remote_token > local_token) {
+            return true;
+        }
+        if (remote_token < local_token) {
+            return false;
+        }
+    }
+    return false;
+}
+
+bool should_check_for_updates_now() {
+    auto settings = app_settings();
+    const auto last_check = QDateTime::fromString(
+        settings.value("updates/last_checked").toString(), Qt::ISODate);
+    if (!last_check.isValid()) {
+        return true;
+    }
+    return last_check.secsTo(QDateTime::currentDateTime()) >= kUpdateIntervalHours * 60 * 60;
+}
+
+void remember_update_check_time() {
+    auto settings = app_settings();
+    settings.setValue("updates/last_checked", QDateTime::currentDateTime().toString(Qt::ISODate));
 }
 
 QWidget* create_transition_panel(QWidget* parent) {
@@ -106,7 +175,7 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
         auto* dialog = new QDialog(parent);
         dialog->setObjectName("settings-dialog");
         dialog->setAttribute(Qt::WA_DeleteOnClose);
-        dialog->setWindowTitle("Rabbit Studios Video Player Settings");
+        dialog->setWindowTitle("Stilly Rabbit Studios Music Player Settings");
         dialog->resize(760, 520);
         auto* layout = new QVBoxLayout(dialog);
         auto* tabs = new QTabWidget(dialog);
@@ -121,6 +190,7 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
                 service->setObjectName("stream-service-combo");
                 service->addItems({
                     "Custom...", "Twitch", "YouTube Live", "YouTube - RTMPS", "Kick", "Facebook Live",
+                    "Prime Video", "Amazon Prime Video",
                     "Restream.io", "Rumble", "TikTok Live", "SOOP Korea", "CHZZK", "OPENREC", "NimoTV", "LOCO",
                     "Rooter", "LANG LIVE", "X Live",
                     "Vaughn Live", "YouNow", "Douyin", "Picarto", "ON Live", "BIGO LIVE", "Douyu", "Zhanqi",
@@ -143,6 +213,8 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
                                          server->setText("rtmps://a.rtmps.youtube.com/live2");
                                      } else if (selected == "Facebook Live") {
                                          server->setText("rtmps://live-api-s.facebook.com:443/rtmp");
+                                     } else if (selected == "Prime Video" || selected == "Amazon Prime Video") {
+                                         server->clear();
                                      } else {
                                          server->clear();
                                      }
@@ -185,7 +257,11 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
                     const auto url = selected.startsWith("YouTube") ? QStringLiteral("https://www.youtube.com/live")
                                   : selected == "Twitch"        ? QStringLiteral("https://www.twitch.tv")
                                   : selected == "Kick"          ? QStringLiteral("https://kick.com")
-                                                               : QStringLiteral("https://obsproject.com/kb/stream-connection");
+                                  : selected == "Facebook Live" ? QStringLiteral("https://www.facebook.com/live")
+                                  : selected == "TikTok Live"  ? QStringLiteral("https://www.tiktok.com/live")
+                                  : selected == "Prime Video" || selected == "Amazon Prime Video"
+                                              ? QStringLiteral("https://www.primevideo.com")
+                                              : QStringLiteral("https://obsproject.com/kb/stream-connection");
                     QDesktopServices::openUrl(QUrl(url));
                     stream_status->setText("Browser opened. Provider OAuth credentials must be configured before a live account can be attached.");
                 });
@@ -257,7 +333,7 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
                 QObject::connect(recording_folder_button, &QPushButton::clicked, page,
                                  [recording_folder, &controller]() {
                                      const auto selected = QFileDialog::getExistingDirectory(
-                                         recording_folder, "Choose the Rabbit Studios Video Player recording folder",
+                                         recording_folder, "Choose the Stilly Rabbit Studios Music Player recording folder",
                                          recording_folder->text());
                                      if (selected.isEmpty()) {
                                          return;
@@ -352,7 +428,8 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
 StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     : QMainWindow(parent), controller_(controller) {
     setObjectName("studio-window");
-    setWindowTitle("Rabbit Studios Video Player");
+    setWindowTitle(QStringLiteral(kAppName));
+    setWindowIcon(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio-music.png")));
     resize(1100, 700);
 
     auto* file_menu = menuBar()->addMenu("&File");
@@ -420,7 +497,124 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
 
     auto* help_menu = menuBar()->addMenu("&Help");
     help_menu->setObjectName("help-menu");
-    add_menu_action(help_menu, "About Rabbit Studios Video Player", "help-about-action");
+    auto* check_for_updates_action = add_menu_action(help_menu, "Check for Updates...", "help-update-action");
+    auto* auto_updates_action =
+        add_menu_action(help_menu, "Enable Auto Update Checks", "help-auto-update-action", true);
+    auto_updates_action->setChecked(app_settings().value("updates/auto_check", true).toBool());
+    add_menu_action(help_menu, "About Stilly Rabbit Studios Music Player", "help-about-action");
+    auto* update_manager = new QNetworkAccessManager(this);
+    const auto check_updates = [this, update_manager](bool user_initiated) {
+        QNetworkRequest request(QUrl(QStringLiteral(kUpdateFeedUrl)));
+        request.setRawHeader("User-Agent",
+                            QByteArray("Stilly-Rabbit-Studios/") + QByteArray(kAppVersion));
+        request.setRawHeader("Accept", "application/vnd.github+json");
+        auto* reply = update_manager->get(request);
+        QObject::connect(reply, &QNetworkReply::finished, this, [reply, this, user_initiated]() {
+            remember_update_check_time();
+            if (reply->error() != QNetworkReply::NoError) {
+                if (user_initiated) {
+                    const auto message =
+                        QString("Could not check for updates right now.\nError: %1").arg(reply->errorString());
+                    QMessageBox::warning(this, "Update Check", message);
+                }
+                reply->deleteLater();
+                return;
+            }
+            const auto payload = reply->readAll();
+            const auto body = QJsonDocument::fromJson(payload);
+            if (!body.isObject()) {
+                if (user_initiated) {
+                    QMessageBox::warning(this, "Update Check", "Could not parse the release metadata.");
+                }
+                reply->deleteLater();
+                return;
+            }
+            const auto data = body.object();
+            const auto remote_version = data.value("tag_name").toString();
+            const auto release_url = data.value("html_url").toString();
+            QString installer_url;
+            QString installer_name;
+            for (const auto& asset_value : data.value("assets").toArray()) {
+                const auto asset = asset_value.toObject();
+                const auto candidate_name = asset.value("name").toString();
+                const auto candidate_url = asset.value("browser_download_url").toString();
+                if (candidate_name.endsWith(".exe", Qt::CaseInsensitive)
+                    && candidate_url.startsWith("https://github.com/")) {
+                    installer_name = candidate_name;
+                    installer_url = candidate_url;
+                    break;
+                }
+            }
+            const bool new_release = is_version_newer(remote_version, QStringLiteral(kAppVersion));
+            if (new_release) {
+                const auto release_link = release_url.isEmpty() ? QStringLiteral(kUpdateUrl) : release_url;
+                const auto update_text = (installer_url.isEmpty()
+                    ? QString("A newer version is available (%1). You are running %2.\n\n"
+                              "Open the releases page now?")
+                    : QString("A newer version is available (%1). You are running %2.\n\n"
+                              "Download and run the official installer now?"))
+                        .arg(remote_version, QStringLiteral(kAppVersion));
+                const auto response = QMessageBox::information(
+                    this, "Update Available", update_text, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+                if (response == QMessageBox::Yes) {
+                    if (installer_url.isEmpty()) {
+                        QDesktopServices::openUrl(QUrl(release_link));
+                    } else {
+                        auto download_directory =
+                            QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+                        if (download_directory.isEmpty()) {
+                            download_directory = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+                        }
+                        const auto download_path = QDir(download_directory).filePath(
+                            QFileInfo(installer_name).fileName());
+                        auto* destination = new QSaveFile(download_path);
+                        auto* download_reply = update_manager->get(QNetworkRequest(QUrl(installer_url)));
+                        QObject::connect(download_reply, &QNetworkReply::readyRead, this,
+                                         [download_reply, destination]() {
+                                             destination->write(download_reply->readAll());
+                                         });
+                        QObject::connect(download_reply, &QNetworkReply::finished, this,
+                                         [download_reply, destination, download_path, this]() {
+                                             destination->write(download_reply->readAll());
+                                             const bool saved = download_reply->error() == QNetworkReply::NoError
+                                                 && destination->commit();
+                                             if (saved) {
+                                                 QProcess::startDetached(download_path, {});
+                                                 QTimer::singleShot(250, qApp, &QCoreApplication::quit);
+                                             } else {
+                                                 QMessageBox::warning(
+                                                     this, "Update Download",
+                                                     QString("The installer could not be downloaded.\nError: %1")
+                                                         .arg(download_reply->errorString()));
+                                             }
+                                             destination->deleteLater();
+                                             download_reply->deleteLater();
+                                         });
+                    }
+                }
+            } else if (user_initiated) {
+                QMessageBox::information(this, "Update Check", "You are running the latest version.");
+            }
+            reply->deleteLater();
+        });
+    };
+    auto* update_timer = new QTimer(this);
+    update_timer->setInterval(kUpdateIntervalHours * 60 * 60 * 1000);
+    QObject::connect(update_timer, &QTimer::timeout, this, [check_updates]() {
+        const bool auto_check = app_settings().value("updates/auto_check", true).toBool();
+        if (!auto_check) {
+            return;
+        }
+        check_updates(false);
+    });
+    if (auto_updates_action->isChecked()) {
+        update_timer->start();
+        if (should_check_for_updates_now()) {
+            QTimer::singleShot(1500, this, [check_updates]() {
+                check_updates(false);
+            });
+        }
+    }
 
     auto* central = new QWidget(this);
     auto* root = new QVBoxLayout(central);
@@ -513,6 +707,21 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
         }
         refresh_status();
     });
+    QObject::connect(
+        check_for_updates_action, &QAction::triggered, this, [check_updates]() {
+            check_updates(true);
+        });
+    QObject::connect(
+        auto_updates_action, &QAction::toggled, this, [update_timer, check_updates](bool enabled) {
+            auto settings = app_settings();
+            settings.setValue("updates/auto_check", enabled);
+            if (!enabled) {
+                update_timer->stop();
+                return;
+            }
+            check_updates(true);
+            update_timer->start();
+        });
     connect(medal_button, &QPushButton::clicked, this, []() {
         QDesktopServices::openUrl(QUrl(QString::fromStdString(MedalBridge::sign_in_url())));
     });
