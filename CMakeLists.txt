@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
 
-project(SillyRabbitStudio VERSION 0.1.0 LANGUAGES CXX)
+set(RABBITSTUDIO_VERSION "0.2.0" CACHE STRING "Stilly Rabbit Studios Music Player version")
+project(SillyRabbitStudio VERSION ${RABBITSTUDIO_VERSION} LANGUAGES CXX)
 
 option(RABBITSTUDIO_BUILD_TESTS "Build unit and integration tests" ON)
 

@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleDisplayName</key><string>Silly Rabbit Studio</string>
+  <key>CFBundleDisplayName</key><string>Stilly Rabbit Studios Music Player</string>
   <key>CFBundleIdentifier</key><string>studio.sillyrabbit.RabbitStudio</string>
   <key>NSCameraUsageDescription</key><string>Silly Rabbit Studio needs camera access for your stream.</string>
   <key>NSMicrophoneUsageDescription</key><string>Silly Rabbit Studio needs microphone access for your stream.</string>
