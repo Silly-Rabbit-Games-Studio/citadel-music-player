@@ -39,7 +39,7 @@ TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
     ASSERT_TRUE(controller.new_project().has_value());
     StudioWindow window(controller);
 
-    EXPECT_TRUE(window.windowTitle().startsWith(QStringLiteral("Stilly Rabbit Studios Music Player - ")));
+    EXPECT_TRUE(window.windowTitle().startsWith(QStringLiteral("Rabbit Video Studios - ")));
     EXPECT_TRUE(window.windowTitle().endsWith(QStringLiteral(" Edition")));
     EXPECT_FALSE(window.windowIcon().isNull());
     const auto* auto_updates = window.findChild<QAction*>("help-auto-update-action");

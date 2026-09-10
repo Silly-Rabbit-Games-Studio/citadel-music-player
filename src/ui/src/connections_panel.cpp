@@ -41,7 +41,7 @@ void add_provider_row(QFormLayout* layout,
 }
 
 QSettings app_settings() {
-    return QSettings(QStringLiteral("Stilly Rabbit Studios"), QStringLiteral("Stilly Rabbit Studios Music Player"));
+    return QSettings(QStringLiteral("Silly Rabbit Games Studio"), QStringLiteral("Rabbit Video Studios"));
 }
 
 QString default_medal_folder() {

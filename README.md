@@ -1,6 +1,6 @@
-# Stilly Rabbit Studios Music Player
+# Rabbit Video Studios
 
-Stilly Rabbit Studios Music Player is a private desktop studio for capturing a screen, game, camera, microphone, and system audio; arranging scenes; recording locally; and streaming to supported services.
+Rabbit Video Studios is a private desktop studio for capturing a screen, game, camera, microphone, and system audio; arranging scenes; recording locally; and streaming to supported services.
 
 ## Windows release
 

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
 
-set(RABBITSTUDIO_VERSION "0.2.1" CACHE STRING "Stilly Rabbit Studios Music Player version")
-set(RABBITSTUDIO_EDITION "Lite" CACHE STRING "Stilly Rabbit Studios Music Player edition")
+set(RABBITSTUDIO_VERSION "0.3.0" CACHE STRING "Rabbit Video Studios version")
+set(RABBITSTUDIO_EDITION "Studio" CACHE STRING "Rabbit Video Studios edition")
 set_property(CACHE RABBITSTUDIO_EDITION PROPERTY STRINGS Lite Edge)
 project(SillyRabbitStudio VERSION ${RABBITSTUDIO_VERSION} LANGUAGES CXX)
 
@@ -264,7 +264,7 @@ install(FILES resources/icons/rabbit-studio.png resources/icons/rabbit-studio.ic
               resources/icons/rabbit-studio-music.png resources/icons/rabbit-studio-music.ico
         DESTINATION resources/icons)
 
-set(RABBITSTUDIO_PRODUCT_NAME "Stilly Rabbit Studios Music Player - ${RABBITSTUDIO_EDITION} Edition")
+set(RABBITSTUDIO_PRODUCT_NAME "Rabbit Video Studios - ${RABBITSTUDIO_EDITION} Edition")
 set(CPACK_PACKAGE_NAME "${RABBITSTUDIO_PRODUCT_NAME}")
 set(CPACK_PACKAGE_VENDOR "Stilly Rabbit Studios")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Private OBS-style streaming and recording studio")

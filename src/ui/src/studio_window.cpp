@@ -49,7 +49,7 @@
 namespace rabbitstudio {
 namespace {
 constexpr auto kAppOrganization = "Stilly Rabbit Studios";
-constexpr auto kAppName = "Stilly Rabbit Studios Music Player";
+constexpr auto kAppName = "Rabbit Video Studios";
 constexpr auto kUpdateUrl = "https://github.com/gameforgecollective/rabbit-studios-video-player/releases/latest";
 constexpr auto kUpdateFeedUrl =
     "https://api.github.com/repos/gameforgecollective/rabbit-studios-video-player/releases/latest";
@@ -58,7 +58,7 @@ constexpr auto kAppVersion = RABBITSTUDIO_APP_VERSION;
 constexpr auto kAppEdition = RABBITSTUDIO_EDITION;
 
 QString app_display_name() {
-    return QStringLiteral("Stilly Rabbit Studios Music Player - ")
+    return QStringLiteral("Rabbit Video Studios - ")
         + QString::fromLatin1(kAppEdition) + QStringLiteral(" Edition");
 }
 
