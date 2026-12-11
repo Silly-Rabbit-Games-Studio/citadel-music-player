@@ -42,7 +42,7 @@ const std::pair<const char*, const char*> kSites[] = {
     {"Max (HBO)", "https://www.max.com"},           {"Hulu", "https://www.hulu.com"},
     {"Prime Video", "https://www.primevideo.com"},  {"Peacock", "https://www.peacocktv.com"},
     {"Paramount+", "https://www.paramountplus.com"}, {"ESPN+", "https://plus.espn.com"},
-    {"Crunchyroll", "https://www.crunchyroll.com"},
+    {"Crunchyroll", "https://www.crunchyroll.com"}, {"Medal (game clips)", "https://medal.tv"},
 };
 
 }  // namespace

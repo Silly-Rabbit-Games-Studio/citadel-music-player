@@ -201,7 +201,7 @@ TEST(ProjectUiSmoke, WatchTabPlaysVideoWebsites) {
     ASSERT_NE(watch, nullptr);
     const auto* sites = watch->findChild<QComboBox*>("web-sites-combo");
     ASSERT_NE(sites, nullptr);
-    for (const char* name : {"YouTube Music", "YouTube", "Twitch", "Netflix", "Crunchyroll"}) {
+    for (const char* name : {"YouTube Music", "YouTube", "Twitch", "Netflix", "Crunchyroll", "Medal (game clips)"}) {
         EXPECT_GE(sites->findText(QString::fromUtf8(name)), 0) << name;
     }
     for (const char* name : {"watch-play-button", "watch-next-button", "watch-previous-button", "watch-repeat-button",
