@@ -1,7 +1,8 @@
 $ErrorActionPreference='Stop'
 # npm runs this in Windows PowerShell 5.1; when started from a PowerShell 7 terminal it inherits
-# PowerShell 7 module paths and loads incompatible Expand-/Compress-Archive. Drop those paths.
-if($PSVersionTable.PSVersion.Major -lt 6){$env:PSModulePath=(($env:PSModulePath -split ';')|Where-Object{$_ -and $_ -notmatch '(?<!Windows)PowerShell\\'}) -join ';'}
+# PowerShell 7 module paths (incl. the Microsoft Store install) and loads incompatible
+# Expand-/Compress-Archive. Keep only the Windows PowerShell module folders.
+if($PSVersionTable.PSVersion.Major -lt 6){$env:PSModulePath=(($env:PSModulePath -split ';')|Where-Object{$_ -match 'WindowsPowerShell'}) -join ';'}
 $repoRoot=Resolve-Path (Join-Path $PSScriptRoot '..')
 Push-Location $repoRoot
 try {
