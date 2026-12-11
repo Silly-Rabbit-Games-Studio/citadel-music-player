@@ -41,7 +41,7 @@ void add_provider_row(QFormLayout* layout,
 }
 
 QSettings app_settings() {
-    return QSettings(QStringLiteral("Silly Rabbit Games Studio"), QStringLiteral("Rabbit Video Studios"));
+    return QSettings(QStringLiteral("Silly Rabbit Games Studio"), QStringLiteral("Silly Rabbit Music Player"));
 }
 
 QString default_medal_folder() {
@@ -213,7 +213,7 @@ QWidget* create_connections_panel(StudioController& controller, QWidget* parent)
                              MedalClipRequest request;
                              request.public_key = public_key->text().trimmed().toStdString();
                              request.event_id = "rabbitstudio-" + std::to_string(QDateTime::currentMSecsSinceEpoch());
-                             request.event_name = "Stilly Rabbit Studios Music Player highlight";
+                             request.event_name = "Silly Rabbit Music Player highlight";
                              request.duration_seconds = static_cast<std::uint32_t>(duration->value());
                              MedalLocalApiClient client;
                              const auto result = MedalBridge::trigger_clip(request, client);
@@ -245,7 +245,7 @@ QWidget* create_connections_panel(StudioController& controller, QWidget* parent)
         }
         const auto result = MedalBridge::export_recording(
             std::filesystem::path(source.toStdWString()), std::filesystem::path(medal_folder->text().toStdWString()),
-            "Stilly Rabbit Studios Music Player Clip");
+            "Silly Rabbit Music Player Clip");
         medal_status->setText(result.has_value()
                                   ? QString("Recording copied to %1. Open Medal to finish the upload.")
                                         .arg(QString::fromStdString(result.value().string()))

@@ -1,8 +1,6 @@
 cmake_minimum_required(VERSION 3.27)
 
-set(RABBITSTUDIO_VERSION "0.3.0" CACHE STRING "Rabbit Video Studios version")
-set(RABBITSTUDIO_EDITION "Studio" CACHE STRING "Rabbit Video Studios edition")
-set_property(CACHE RABBITSTUDIO_EDITION PROPERTY STRINGS Lite Edge)
+set(RABBITSTUDIO_VERSION "3.0.0" CACHE STRING "Silly Rabbit Music Player version")
 project(SillyRabbitStudio VERSION ${RABBITSTUDIO_VERSION} LANGUAGES CXX)
 
 option(RABBITSTUDIO_BUILD_TESTS "Build unit and integration tests" ON)
@@ -156,8 +154,7 @@ add_library(rabbitstudio_ui STATIC
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
 target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio Qt6::Widgets Qt6::Network)
 target_compile_definitions(rabbitstudio_ui PRIVATE
-    "RABBITSTUDIO_APP_VERSION=\"${PROJECT_VERSION}\""
-    "RABBITSTUDIO_EDITION=\"${RABBITSTUDIO_EDITION}\"")
+    "RABBITSTUDIO_APP_VERSION=\"${PROJECT_VERSION}\"")
 rabbitstudio_enable_warnings(rabbitstudio_ui)
 
 add_library(rabbitstudio_platforms STATIC
@@ -264,10 +261,10 @@ install(FILES resources/icons/rabbit-studio.png resources/icons/rabbit-studio.ic
               resources/icons/rabbit-studio-music.png resources/icons/rabbit-studio-music.ico
         DESTINATION resources/icons)
 
-set(RABBITSTUDIO_PRODUCT_NAME "Rabbit Video Studios - ${RABBITSTUDIO_EDITION} Edition")
+set(RABBITSTUDIO_PRODUCT_NAME "Silly Rabbit Music Player")
 set(CPACK_PACKAGE_NAME "${RABBITSTUDIO_PRODUCT_NAME}")
-set(CPACK_PACKAGE_VENDOR "Stilly Rabbit Studios")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Private OBS-style streaming and recording studio")
+set(CPACK_PACKAGE_VENDOR "GameForge Collective Studios")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Winamp-style music player with OBS-style recording and streaming")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "${RABBITSTUDIO_PRODUCT_NAME}")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_NSIS_DISPLAY_NAME "${RABBITSTUDIO_PRODUCT_NAME}")

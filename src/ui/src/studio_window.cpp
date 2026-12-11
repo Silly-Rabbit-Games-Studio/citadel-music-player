@@ -48,18 +48,16 @@
 
 namespace rabbitstudio {
 namespace {
-constexpr auto kAppOrganization = "Stilly Rabbit Studios";
-constexpr auto kAppName = "Rabbit Video Studios";
-constexpr auto kUpdateUrl = "https://github.com/gameforgecollective/rabbit-studios-video-player/releases/latest";
+constexpr auto kAppOrganization = "Silly Rabbit Games Studio";
+constexpr auto kAppName = "Silly Rabbit Music Player";
+constexpr auto kUpdateUrl = "https://github.com/Silly-Rabbit-Games-Studio/silly-rabbit-music-player/releases/latest";
 constexpr auto kUpdateFeedUrl =
-    "https://api.github.com/repos/gameforgecollective/rabbit-studios-video-player/releases/latest";
+    "https://api.github.com/repos/Silly-Rabbit-Games-Studio/silly-rabbit-music-player/releases/latest";
 constexpr auto kUpdateIntervalHours = 24;
 constexpr auto kAppVersion = RABBITSTUDIO_APP_VERSION;
-constexpr auto kAppEdition = RABBITSTUDIO_EDITION;
 
 QString app_display_name() {
-    return QStringLiteral("Rabbit Video Studios - ")
-        + QString::fromLatin1(kAppEdition) + QStringLiteral(" Edition");
+    return QString::fromLatin1(kAppName);
 }
 
 QAction* add_menu_action(QMenu* menu, const QString& text, const char* object_name, bool checkable = false) {
@@ -182,7 +180,7 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
         auto* dialog = new QDialog(parent);
         dialog->setObjectName("settings-dialog");
         dialog->setAttribute(Qt::WA_DeleteOnClose);
-        dialog->setWindowTitle("Stilly Rabbit Studios Music Player Settings");
+        dialog->setWindowTitle("Silly Rabbit Music Player Settings");
         dialog->resize(760, 520);
         auto* layout = new QVBoxLayout(dialog);
         auto* tabs = new QTabWidget(dialog);
@@ -340,7 +338,7 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
                 QObject::connect(recording_folder_button, &QPushButton::clicked, page,
                                  [recording_folder, &controller]() {
                                      const auto selected = QFileDialog::getExistingDirectory(
-                                         recording_folder, "Choose the Stilly Rabbit Studios Music Player recording folder",
+                                         recording_folder, "Choose the Silly Rabbit Music Player recording folder",
                                          recording_folder->text());
                                      if (selected.isEmpty()) {
                                          return;
@@ -509,12 +507,12 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     auto* auto_updates_action =
         add_menu_action(help_menu, "Enable Auto Update Checks", "help-auto-update-action", true);
     auto_updates_action->setChecked(app_settings().value("updates/auto_check", true).toBool());
-    add_menu_action(help_menu, "About Stilly Rabbit Studios Music Player", "help-about-action");
+    add_menu_action(help_menu, "About Silly Rabbit Music Player", "help-about-action");
     auto* update_manager = new QNetworkAccessManager(this);
     const auto check_updates = [this, update_manager](bool user_initiated) {
         QNetworkRequest request(QUrl(QString::fromLatin1(kUpdateFeedUrl)));
         request.setRawHeader("User-Agent",
-                            QByteArray("Stilly-Rabbit-Studios/") + QByteArray(kAppVersion));
+                            QByteArray("Silly-Rabbit-Music-Player/") + QByteArray(kAppVersion));
         request.setRawHeader("Accept", "application/vnd.github+json");
         auto* reply = update_manager->get(request);
         QObject::connect(reply, &QNetworkReply::finished, this, [reply, update_manager, this, user_initiated]() {

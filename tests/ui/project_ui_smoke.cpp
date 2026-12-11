@@ -34,13 +34,12 @@ TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
     QApplication application(argc, argv);
     EXPECT_TRUE(QFile::exists(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")));
     EXPECT_FALSE(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")).isNull());
-    QSettings(QStringLiteral("Stilly Rabbit Studios"), QStringLiteral("Stilly Rabbit Studios Music Player")).clear();
+    QSettings(QStringLiteral("Silly Rabbit Games Studio"), QStringLiteral("Silly Rabbit Music Player")).clear();
     StudioController controller;
     ASSERT_TRUE(controller.new_project().has_value());
     StudioWindow window(controller);
 
-    EXPECT_TRUE(window.windowTitle().startsWith(QStringLiteral("Rabbit Video Studios - ")));
-    EXPECT_TRUE(window.windowTitle().endsWith(QStringLiteral(" Edition")));
+    EXPECT_EQ(window.windowTitle(), QStringLiteral("Silly Rabbit Music Player"));
     EXPECT_FALSE(window.windowIcon().isNull());
     const auto* auto_updates = window.findChild<QAction*>("help-auto-update-action");
     ASSERT_NE(auto_updates, nullptr);

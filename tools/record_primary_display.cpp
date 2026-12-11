@@ -33,7 +33,7 @@ public:
     rabbitstudio::ObsRequestResult handle(std::string_view request_type) {
         if (request_type == "GetVersion") {
             return {true, 100, {},
-                    R"({"obsWebSocketVersion":"5.0.0","rpcVersion":1,"platform":"Stilly Rabbit Studios Music Player","platformDescription":"Native C++ local recorder"})"};
+                    R"({"obsWebSocketVersion":"5.0.0","rpcVersion":1,"platform":"Silly Rabbit Music Player","platformDescription":"Native C++ local recorder"})"};
         }
         if (request_type == "GetRecordStatus") {
             const auto output = rabbitstudio::obs_websocket::json_escape(config_.output_path.generic_string());

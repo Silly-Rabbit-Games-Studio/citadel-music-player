@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Rabbit Video Studios" Manufacturer="Silly Rabbit Games Studio" Version="0.3.0.0"
+  <Package Name="Silly Rabbit Music Player" Manufacturer="Silly Rabbit Games Studio" Version="0.3.0.0"
            UpgradeCode="00000000-0000-0000-0000-000000000001">
     <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
-    <Feature Id="MainFeature" Title="Rabbit Video Studios" Level="1">
+    <Feature Id="MainFeature" Title="Silly Rabbit Music Player" Level="1">
       <ComponentGroupRef Id="ApplicationFiles" />
     </Feature>
   </Package>
