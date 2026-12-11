@@ -1,4 +1,12 @@
-const { app, BrowserWindow, WebContentsView, dialog, ipcMain, shell } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  WebContentsView,
+  dialog,
+  ipcMain,
+  session: electronSession,
+  shell,
+} = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -16,10 +24,14 @@ let metadataTimer = null;
 let lastMediaFolder = null;
 let localMode = false;
 let miniMode = false;
+let outputLabel = ''; // name of the chosen audio output device ('' = system default)
 
 app.setName(PRODUCT);
 app.commandLine.appendSwitch('process-per-site');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// Play audio from the app's own process instead of a separate audio-service process, so
+// Discord "stream with sound" and OBS Application Audio Capture can pick up the player.
+app.commandLine.appendSwitch('disable-features', 'AudioServiceOutOfProcess');
 
 // Picks the media element the site is actually using (sites such as YouTube keep
 // extra hover-preview <video> elements around, so the first match is not enough).
@@ -46,6 +58,19 @@ const TRACK_BUTTONS = {
     'button[title^="Previous" i]',
   ],
 };
+
+// Routes every media element on the site to the output device with this name.
+function sinkJs(label) {
+  return `(async()=>{const want=${JSON.stringify(label)};let id='';if(want){const d=(await navigator.mediaDevices.enumerateDevices()).find(x=>x.kind==='audiooutput'&&x.label===want);if(!d)return;id=d.deviceId}for(const m of document.querySelectorAll('video,audio'))if(m.setSinkId&&m.sinkId!==id)await m.setSinkId(id).catch(()=>{})})()`;
+}
+
+// Device names (needed to match the chosen output) and output switching are only
+// available when these permission checks pass.
+function allowAudioDeviceChecks(ses) {
+  ses.setPermissionCheckHandler((_wc, permission) =>
+    ['media', 'speaker-selection'].includes(permission),
+  );
+}
 
 function siteBounds() {
   const [w, h] = win.getContentSize();
@@ -110,7 +135,13 @@ function create() {
   view.setBackgroundColor('#080d12');
   win.contentView.addChildView(view);
   updateView();
-  for (const event of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'])
+  for (const event of [
+    'resize',
+    'maximize',
+    'unmaximize',
+    'enter-full-screen',
+    'leave-full-screen',
+  ])
     win.on(event, updateView);
 
   const session = view.webContents.session;
@@ -121,7 +152,15 @@ function create() {
       .trim(),
   );
   // Only camera/microphone requests are granted (e.g. for sites with voice search).
-  session.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'));
+  session.setPermissionRequestHandler((_wc, permission, cb) =>
+    cb(permission === 'media' || permission === 'speaker-selection'),
+  );
+  allowAudioDeviceChecks(session);
+  allowAudioDeviceChecks(electronSession.defaultSession);
+  // Re-apply the chosen output after every page load.
+  view.webContents.on('did-finish-load', () => {
+    if (outputLabel) siteJs(sinkJs(outputLabel)).catch(() => {});
+  });
   view.webContents.loadURL('https://music.youtube.com');
   view.webContents.setWindowOpenHandler(({ url }) =>
     url.startsWith('https://')
@@ -151,6 +190,8 @@ function create() {
         `(()=>{${FIND_MEDIA}const md=navigator.mediaSession&&navigator.mediaSession.metadata;return{title:md?.title||document.title||'Music website',artist:md?.artist||location.hostname,playing:m?!m.paused:false}})()`,
       );
       if (win && !win.isDestroyed()) win.webContents.send('track:update', meta);
+      // Sites swap media elements between tracks, so keep the chosen output applied.
+      if (outputLabel) await siteJs(sinkJs(outputLabel));
     } catch {}
   }, 1500);
 
@@ -167,7 +208,8 @@ ipcMain.handle('control', async (_e, action, value) => {
   if (!win || !view) return;
   switch (action) {
     case 'back':
-      if (view.webContents.navigationHistory.canGoBack()) view.webContents.navigationHistory.goBack();
+      if (view.webContents.navigationHistory.canGoBack())
+        view.webContents.navigationHistory.goBack();
       return;
     case 'play':
       await siteJs(`(()=>{${FIND_MEDIA}if(m){m.muted=false;return m.play().catch(()=>{})}})()`);
@@ -193,6 +235,10 @@ ipcMain.handle('control', async (_e, action, value) => {
       await siteJs(`(()=>{${FIND_MEDIA}if(m){m.muted=false;m.volume=${volume}}})()`);
       return;
     }
+    case 'output':
+      outputLabel = typeof value === 'string' ? value : '';
+      await siteJs(sinkJs(outputLabel)).catch(() => {});
+      return;
     case 'local-mode':
       localMode = Boolean(value);
       updateView();
@@ -224,7 +270,20 @@ ipcMain.handle('choose-local', async () => {
     filters: [
       {
         name: 'Media',
-        extensions: ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'webm', 'mp4', 'mkv', 'mov', 'avi'],
+        extensions: [
+          'mp3',
+          'wav',
+          'ogg',
+          'm4a',
+          'aac',
+          'flac',
+          'opus',
+          'webm',
+          'mp4',
+          'mkv',
+          'mov',
+          'avi',
+        ],
       },
     ],
   });

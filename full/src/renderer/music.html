@@ -123,6 +123,13 @@
         gap: 7px;
         color: #9aa9b7;
       }
+      .output {
+        flex: 1;
+        min-width: 0;
+        border: 1px outset #5b6678;
+        background: #1b2331;
+        padding: 5px;
+      }
       .volume {
         width: 100%;
         accent-color: var(--amber);
@@ -247,6 +254,15 @@
         ><input id="siteUrl" class="site-input" value="https://music.youtube.com" /><button id="go">
           GO
         </button>
+        <label
+          class="volume-row"
+          title="Pick a virtual cable (e.g. VB-CABLE or Voicemeeter) to send the music into Discord, OBS or other streaming apps."
+        >
+          OUT
+          <select id="output" class="output">
+            <option value="">Default speakers</option>
+          </select>
+        </label>
         <div class="volume-row">
           VOL
           <input id="volume" class="volume" type="range" min="0" max="1" step=".05" value=".8" />

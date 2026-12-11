@@ -14,6 +14,7 @@ function visualizerFor(element) {
   if (!visualizers.has(element)) {
     const v = CitadelVisualizer.createSpectrum({ audioElement: element, barElements: bars });
     v.setEnabled(vizEnabled);
+    if (output.value) v.setSinkId(output.value);
     visualizers.set(element, v);
   }
   return visualizers.get(element);
@@ -82,7 +83,11 @@ async function seek(n) {
 }
 $('#play').onclick = () =>
   isLocal()
-    ? active.src && active.play().then(() => visualizer?.start(), () => {})
+    ? active.src &&
+      active.play().then(
+        () => visualizer?.start(),
+        () => {},
+      )
     : citadel.control('play');
 $('#pause').onclick = () => {
   if (isLocal()) {
@@ -172,3 +177,36 @@ citadel.onTrack((meta) => {
     spectrum.classList.toggle('idle', !meta.playing || !vizEnabled);
   }
 });
+
+// Audio output device. Sending the music to a virtual cable (VB-CABLE, Voicemeeter, ...)
+// lets Discord, OBS and other streaming apps pick it up as an input.
+const output = $('#output');
+async function listOutputs() {
+  const saved = localStorage.getItem('outputLabel') || '';
+  let devices = [];
+  try {
+    devices = (await navigator.mediaDevices.enumerateDevices()).filter(
+      (d) =>
+        d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications',
+    );
+  } catch {}
+  output.replaceChildren(new Option('Default speakers', ''));
+  for (const d of devices) output.append(new Option(d.label || 'Audio output', d.deviceId));
+  const match = devices.find((d) => d.label && d.label === saved);
+  output.value = match ? match.deviceId : '';
+  await applyOutput();
+}
+async function applyOutput() {
+  const id = output.value;
+  const label = id ? output.selectedOptions[0].textContent : '';
+  for (const m of [audio, video]) await m.setSinkId?.(id).catch(() => {});
+  for (const v of visualizers.values()) await v.setSinkId(id);
+  // Device ids differ per site, so the website side matches the device by its name.
+  citadel.control('output', label);
+}
+output.onchange = () => {
+  localStorage.setItem('outputLabel', output.value ? output.selectedOptions[0].textContent : '');
+  applyOutput();
+};
+navigator.mediaDevices?.addEventListener('devicechange', listOutputs);
+listOutputs();

@@ -26,6 +26,7 @@
     cancelFrame = cancelAnimationFrame,
   }) {
     let enabled = true,
+      sinkId = '',
       frame,
       context,
       analyser,
@@ -50,6 +51,7 @@
         if (!context) {
           const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
           context = new AC();
+          if (sinkId && context.setSinkId) context.setSinkId(sinkId).catch(() => {});
           const source = context.createMediaElementSource(audioElement);
           analyser = context.createAnalyser();
           analyser.fftSize = 256;
@@ -78,6 +80,12 @@
         enabled = Boolean(v);
         if (!enabled) stop();
         return enabled;
+      },
+      // Audio wired into Web Audio plays through the AudioContext, so the chosen output
+      // device has to be set here as well as on the media element.
+      setSinkId(id) {
+        sinkId = id || '';
+        if (context?.setSinkId) return context.setSinkId(sinkId).catch(() => {});
       },
       destroy() {
         stop();
