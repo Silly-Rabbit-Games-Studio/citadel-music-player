@@ -1,13 +1,16 @@
 $ErrorActionPreference='Stop'
+# npm runs this in Windows PowerShell 5.1; when started from a PowerShell 7 terminal it inherits
+# PowerShell 7 module paths and loads incompatible Expand-/Compress-Archive. Drop those paths.
+if($PSVersionTable.PSVersion.Major -lt 6){$env:PSModulePath=(($env:PSModulePath -split ';')|Where-Object{$_ -and $_ -notmatch '(?<!Windows)PowerShell\\'}) -join ';'}
 $repoRoot=Resolve-Path (Join-Path $PSScriptRoot '..')
 $webView2Version='1.0.4370.26'
 $sdk=Join-Path $env:USERPROFILE ".nuget\packages\microsoft.web.webview2\$webView2Version"
 if(-not(Test-Path (Join-Path $sdk 'lib\net462\Microsoft.Web.WebView2.Core.dll'))){
   # Download the pinned WebView2 SDK from nuget.org when it isn't already cached.
-  $sdk=Join-Path $repoRoot "dist\webview2-sdk-$webView2Version"
+  $sdk=Join-Path $repoRoot "build-cache\webview2-sdk-$webView2Version"
   if(-not(Test-Path (Join-Path $sdk 'lib\net462\Microsoft.Web.WebView2.Core.dll'))){
-    New-Item -ItemType Directory -Force (Join-Path $repoRoot 'dist') | Out-Null
-    $package=Join-Path $repoRoot "dist\microsoft.web.webview2.$webView2Version.zip"
+    New-Item -ItemType Directory -Force (Join-Path $repoRoot 'build-cache') | Out-Null
+    $package=Join-Path $repoRoot "build-cache\microsoft.web.webview2.$webView2Version.zip"
     Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$webView2Version/microsoft.web.webview2.$webView2Version.nupkg" -OutFile $package
     Expand-Archive $package $sdk -Force
   }

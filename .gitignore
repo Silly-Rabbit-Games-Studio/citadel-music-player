@@ -8,3 +8,4 @@ full/release/
 **/Profile/
 **/EdgeProfile/
 .worktrees/
+build-cache/
