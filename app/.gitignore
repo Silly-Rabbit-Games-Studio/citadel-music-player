@@ -1,0 +1,14 @@
+/build/
+/vcpkg_installed/
+/.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+*.pdb
+*.ilk
+*.log
+*.tmp
+/_CPack_Packages/
+/*.zip
+/*.tar.gz

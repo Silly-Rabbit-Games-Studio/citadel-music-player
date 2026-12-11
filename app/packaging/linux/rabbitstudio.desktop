@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Silly Rabbit Music Player
+Comment=Low-resource native streaming and recording studio
+Exec=rabbitstudio
+Icon=rabbitstudio
+Terminal=false
+Categories=AudioVideo;Recorder;Video;
