@@ -380,7 +380,10 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_ui_tests PRIVATE src/ui/include)
     rabbitstudio_enable_warnings(rabbitstudio_ui_tests)
     rabbitstudio_deploy_qt_platform_plugins(rabbitstudio_ui_tests)
-    gtest_discover_tests(rabbitstudio_ui_tests)
+    # Listing the tests must never start Qt's GUI, and the tests run offscreen.
+    gtest_discover_tests(rabbitstudio_ui_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     add_executable(rabbitstudio_provider_tests
         tests/platforms/provider_registry_test.cpp

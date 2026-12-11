@@ -26,12 +26,15 @@
 // Q_INIT_RESOURCE must be used outside any namespace.
 static void init_test_resources() { Q_INIT_RESOURCE(rabbitstudio_ui); }
 
-// Uses the real Windows platform unless QT_QPA_PLATFORM is already set, so the
-// tests can run with QT_QPA_PLATFORM=offscreen without opening windows.
+// The UI tests run invisibly (offscreen) so they never put windows or error boxes
+// on the desktop. Set RABBITSTUDIO_UI_NATIVE_TESTS=1 to run them on the real
+// desktop, which the native window-capture test needs.
+static bool native_ui_tests() {
+    return qEnvironmentVariableIntValue("RABBITSTUDIO_UI_NATIVE_TESTS") == 1;
+}
+
 static void use_default_test_platform() {
-    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
-        qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
-    }
+    qputenv("QT_QPA_PLATFORM", native_ui_tests() ? QByteArrayLiteral("windows") : QByteArrayLiteral("offscreen"));
 }
 
 namespace rabbitstudio {
@@ -220,6 +223,9 @@ TEST(ProjectUiSmoke, AddSourceDialogOffersGameAndWindowCapture) {
 }
 
 TEST(ProjectUiSmoke, ChoosingAWindowSourceSelectsARealNativeCaptureTarget) {
+    if (!native_ui_tests()) {
+        GTEST_SKIP() << "Needs a real desktop window; set RABBITSTUDIO_UI_NATIVE_TESTS=1";
+    }
     use_default_test_platform();
     int argc = 1;
     char application_name[] = "rabbitstudio_ui_tests";
