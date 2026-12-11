@@ -7,6 +7,7 @@ const {
   session: electronSession,
   shell,
 } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -33,36 +34,9 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // Discord "stream with sound" and OBS Application Audio Capture can pick up the player.
 app.commandLine.appendSwitch('disable-features', 'AudioServiceOutOfProcess');
 
-// Picks the media element the site is actually using (sites such as YouTube keep
-// extra hover-preview <video> elements around, so the first match is not enough).
-const FIND_MEDIA = `const all=[...document.querySelectorAll('video,audio')];
-const m=all.find(x=>!x.paused)||all.find(x=>x.currentSrc&&x.duration)||all[0];`;
-
-// Buttons the common music sites use for next/previous. A synthetic media key is
-// only used when none of these exist on the page.
-const TRACK_BUTTONS = {
-  next: [
-    'ytmusic-player-bar .next-button',
-    '.ytp-next-button',
-    '[data-testid="control-button-skip-forward"]',
-    '.skipControl__next',
-    'button[aria-label^="Next" i]',
-    'button[title^="Next" i]',
-  ],
-  previous: [
-    'ytmusic-player-bar .previous-button',
-    '.ytp-prev-button',
-    '[data-testid="control-button-skip-back"]',
-    '.skipControl__previous',
-    'button[aria-label^="Previous" i]',
-    'button[title^="Previous" i]',
-  ],
-};
-
-// Routes every media element on the site to the output device with this name.
-function sinkJs(label) {
-  return `(async()=>{const want=${JSON.stringify(label)};let id='';if(want){const d=(await navigator.mediaDevices.enumerateDevices()).find(x=>x.kind==='audiooutput'&&x.label===want);if(!d)return;id=d.deviceId}for(const m of document.querySelectorAll('video,audio'))if(m.setSinkId&&m.sinkId!==id)await m.setSinkId(id).catch(()=>{})})()`;
-}
+// Website controls shared with the Lite edition (see shared/site-controls.js).
+const SITE_WORLD_ID = 1999;
+const SITE_CONTROLS = fs.readFileSync(path.join(__dirname, 'shared', 'site-controls.js'), 'utf8');
 
 // Device names (needed to match the chosen output) and output switching are only
 // available when these permission checks pass.
@@ -85,17 +59,22 @@ function updateView() {
   view.setBounds(siteBounds());
 }
 
-function siteJs(code) {
+// Runs a window.__citadelSite command in the website, e.g. site('seek', 10).
+function site(command, ...args) {
   if (!view || view.webContents.isDestroyed()) return Promise.resolve();
-  return view.webContents.executeJavaScript(code, true);
+  const call = `window.__citadelSite.${command}(${args.map((a) => JSON.stringify(a)).join(',')})`;
+  // An isolated world shares the page's DOM but not its JavaScript, so the site can't
+  // tamper with these helpers.
+  return view.webContents.executeJavaScriptInIsolatedWorld(
+    SITE_WORLD_ID,
+    [{ code: `${SITE_CONTROLS}\n;${call}` }],
+    true,
+  );
 }
 
 async function skipTrack(direction) {
-  const selectors = JSON.stringify(TRACK_BUTTONS[direction]);
-  const clicked = await siteJs(
-    `(()=>{for(const s of ${selectors}){const b=document.querySelector(s);if(b&&!b.disabled&&b.offsetParent!==null){b.click();return true}}return false})()`,
-  ).catch(() => false);
-  if (clicked) return;
+  if (await site('skip', direction).catch(() => false)) return;
+  // No known button on this page: fall back to a full media-key press.
   const keyCode = direction === 'next' ? 'MediaNextTrack' : 'MediaPreviousTrack';
   view.webContents.sendInputEvent({ type: 'keyDown', keyCode });
   view.webContents.sendInputEvent({ type: 'keyUp', keyCode });
@@ -159,7 +138,7 @@ function create() {
   allowAudioDeviceChecks(electronSession.defaultSession);
   // Re-apply the chosen output after every page load.
   view.webContents.on('did-finish-load', () => {
-    if (outputLabel) siteJs(sinkJs(outputLabel)).catch(() => {});
+    if (outputLabel) site('output', outputLabel).catch(() => {});
   });
   view.webContents.loadURL('https://music.youtube.com');
   view.webContents.setWindowOpenHandler(({ url }) =>
@@ -186,12 +165,10 @@ function create() {
   metadataTimer = setInterval(async () => {
     if (!win || win.isDestroyed() || !view || view.webContents.isDestroyed()) return;
     try {
-      const meta = await siteJs(
-        `(()=>{${FIND_MEDIA}const md=navigator.mediaSession&&navigator.mediaSession.metadata;return{title:md?.title||document.title||'Music website',artist:md?.artist||location.hostname,playing:m?!m.paused:false}})()`,
-      );
+      const meta = await site('nowPlaying');
       if (win && !win.isDestroyed()) win.webContents.send('track:update', meta);
       // Sites swap media elements between tracks, so keep the chosen output applied.
-      if (outputLabel) await siteJs(sinkJs(outputLabel));
+      if (outputLabel) await site('output', outputLabel);
     } catch {}
   }, 1500);
 
@@ -212,10 +189,10 @@ ipcMain.handle('control', async (_e, action, value) => {
         view.webContents.navigationHistory.goBack();
       return;
     case 'play':
-      await siteJs(`(()=>{${FIND_MEDIA}if(m){m.muted=false;return m.play().catch(()=>{})}})()`);
+      await site('play');
       return;
     case 'pause':
-      await siteJs(`(()=>{${FIND_MEDIA}if(m)m.pause()})()`);
+      await site('pause');
       return;
     case 'next-track':
       await skipTrack('next');
@@ -223,21 +200,15 @@ ipcMain.handle('control', async (_e, action, value) => {
     case 'previous-track':
       await skipTrack('previous');
       return;
-    case 'seek': {
-      const seconds = Number(value) || 0;
-      await siteJs(
-        `(()=>{${FIND_MEDIA}if(m)m.currentTime=Math.max(0,Math.min(m.duration||Infinity,m.currentTime+${seconds}))})()`,
-      );
+    case 'seek':
+      await site('seek', Number(value) || 0);
       return;
-    }
-    case 'volume': {
-      const volume = Math.max(0, Math.min(1, Number(value) || 0));
-      await siteJs(`(()=>{${FIND_MEDIA}if(m){m.muted=false;m.volume=${volume}}})()`);
+    case 'volume':
+      await site('volume', Number(value) || 0);
       return;
-    }
     case 'output':
       outputLabel = typeof value === 'string' ? value : '';
-      await siteJs(sinkJs(outputLabel)).catch(() => {});
+      await site('output', outputLabel).catch(() => {});
       return;
     case 'local-mode':
       localMode = Boolean(value);
