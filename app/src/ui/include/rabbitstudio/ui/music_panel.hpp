@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include <QStringList>
 #include <QWidget>
 
@@ -16,6 +18,8 @@ class QSlider;
 
 namespace rabbitstudio {
 
+class VideoView;
+
 // The Music tab: local playlist with Winamp-style transport controls, a volume
 // slider and an output-device picker (so music can go to a virtual cable for
 // Discord/OBS).
@@ -31,6 +35,9 @@ public:
     void next_track(bool ended = false);
     void previous_track();
     void set_output_device(const QString& description);
+
+    // Called when a local song or video starts, so the Watch tab can pause.
+    std::function<void()> on_started_playing;
 
     const music::Playlist& playlist() const noexcept { return playlist_; }
     QMediaPlayer* player() const noexcept { return player_; }
@@ -57,6 +64,7 @@ private:
     QPushButton* shuffle_ = nullptr;
     QPushButton* repeat_ = nullptr;
     QString last_folder_;
+    VideoView* video_ = nullptr;
 };
 
 }  // namespace rabbitstudio

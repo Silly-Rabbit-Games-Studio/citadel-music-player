@@ -24,7 +24,10 @@
     },
     {
       "name": "qtmultimedia",
-      "default-features": false
+      "default-features": false,
+      "features": [
+        "widgets"
+      ]
     },
     "gtest"
   ]

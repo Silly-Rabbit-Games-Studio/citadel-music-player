@@ -24,6 +24,8 @@
 #include "rabbitstudio/ui/studio_controller.hpp"
 #include "rabbitstudio/ui/studio_window.hpp"
 #include "rabbitstudio/ui/music_panel.hpp"
+#include "rabbitstudio/ui/web_surface.hpp"
+#include "rabbitstudio/ui/watch_panel.hpp"
 
 #include <QTemporaryDir>
 
@@ -90,9 +92,10 @@ TEST(ProjectUiSmoke, MusicTabComesFirstWithPlayerControls) {
 
     const auto* tabs = window.findChild<QTabWidget*>("main-tabs");
     ASSERT_NE(tabs, nullptr);
-    ASSERT_EQ(tabs->count(), 2);
+    ASSERT_EQ(tabs->count(), 3);
     EXPECT_EQ(tabs->tabText(0), QStringLiteral("Music"));
-    EXPECT_EQ(tabs->tabText(1), QStringLiteral("Studio"));
+    EXPECT_EQ(tabs->tabText(1), QStringLiteral("Watch"));
+    EXPECT_EQ(tabs->tabText(2), QStringLiteral("Studio"));
     EXPECT_EQ(tabs->currentIndex(), 0);
     EXPECT_NE(window.findChild<QSplitter*>("main-content-splitter"), nullptr);
 
@@ -159,6 +162,57 @@ TEST(ProjectUiSmoke, WindowCanShrinkToACompactPlayer) {
     EXPECT_LE(window.width(), 480);
     EXPECT_LE(window.height(), 420);
     EXPECT_NE(window.findChild<QScrollArea*>("studio-scroll"), nullptr);
+}
+
+TEST(WebAddress, TypedTextBecomesAnHttpsAddressOrAYouTubeSearch) {
+    EXPECT_TRUE(normalize_web_address(QStringLiteral("   ")).isEmpty());
+    EXPECT_EQ(normalize_web_address(QStringLiteral("youtube.com")).toString(), QStringLiteral("https://youtube.com"));
+    EXPECT_EQ(normalize_web_address(QStringLiteral("http://twitch.tv")).toString(), QStringLiteral("https://twitch.tv"));
+    EXPECT_EQ(normalize_web_address(QStringLiteral("https://kick.com/x")).toString(), QStringLiteral("https://kick.com/x"));
+    EXPECT_EQ(normalize_web_address(QStringLiteral("lofi beats")).toString(QUrl::FullyEncoded),
+              QStringLiteral("https://www.youtube.com/results?search_query=lofi%20beats"));
+    EXPECT_EQ(site_control_script(QStringLiteral("skip"), QStringLiteral("'next'")),
+              QStringLiteral("(window.__citadelSite ? window.__citadelSite.skip('next') : null)"));
+}
+
+TEST(ProjectUiSmoke, WatchTabPlaysVideoWebsites) {
+    use_default_test_platform();
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    init_test_resources();
+    QSettings(QStringLiteral("Silly Rabbit Games Studio"), QStringLiteral("Silly Rabbit Music Player")).clear();
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    const auto* tabs = window.findChild<QTabWidget*>("main-tabs");
+    ASSERT_NE(tabs, nullptr);
+    ASSERT_EQ(tabs->count(), 3);
+    EXPECT_EQ(tabs->tabText(1), QStringLiteral("Watch"));
+
+    auto* music = dynamic_cast<MusicPanel*>(window.findChild<QWidget*>("music-panel"));
+    ASSERT_NE(music, nullptr);
+    EXPECT_NE(music->findChild<QWidget*>("music-video-widget"), nullptr);
+    EXPECT_TRUE(site_controls_source().contains(QStringLiteral("__citadelSite")));
+
+    auto* watch = dynamic_cast<WatchPanel*>(window.findChild<QWidget*>("watch-panel"));
+    ASSERT_NE(watch, nullptr);
+    const auto* sites = watch->findChild<QComboBox*>("web-sites-combo");
+    ASSERT_NE(sites, nullptr);
+    for (const char* name : {"YouTube Music", "YouTube", "Twitch", "Netflix", "Crunchyroll"}) {
+        EXPECT_GE(sites->findText(QString::fromUtf8(name)), 0) << name;
+    }
+    for (const char* name : {"watch-play-button", "watch-next-button", "watch-previous-button", "watch-repeat-button",
+                             "watch-back-button", "watch-forward-button", "watch-mini-button", "watch-on-top-button"}) {
+        EXPECT_NE(watch->findChild<QPushButton*>(name), nullptr) << name;
+    }
+    // Invisible test runs never start a real browser.
+    EXPECT_NE(watch->findChild<QLabel*>("web-notice-label"), nullptr);
+
+    watch->open(QStringLiteral("youtube.com"));
+    EXPECT_EQ(watch->findChild<QLineEdit*>("web-address-edit")->text(), QStringLiteral("https://youtube.com"));
 }
 
 TEST(ProjectUiSmoke, SceneAndMixerPanelsExposeEditableControls) {

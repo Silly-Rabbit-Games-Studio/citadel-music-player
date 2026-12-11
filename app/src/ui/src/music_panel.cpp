@@ -16,7 +16,11 @@
 #include <QSettings>
 #include <QSlider>
 #include <QUrl>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QSplitter>
 #include <QVBoxLayout>
+#include <QVideoWidget>
 
 namespace rabbitstudio {
 namespace {
@@ -43,6 +47,26 @@ QPushButton* transport_button(const QString& text, const char* name, const QStri
 const QString kSystemDefault = QStringLiteral("System default");
 
 }  // namespace
+
+// Video area for local files: double-click toggles full screen, Esc leaves it.
+class VideoView final : public QVideoWidget {
+public:
+    using QVideoWidget::QVideoWidget;
+
+protected:
+    void mouseDoubleClickEvent(QMouseEvent* event) override {
+        setFullScreen(!isFullScreen());
+        event->accept();
+    }
+    void keyPressEvent(QKeyEvent* event) override {
+        if (event->key() == Qt::Key_Escape && isFullScreen()) {
+            setFullScreen(false);
+            event->accept();
+            return;
+        }
+        QVideoWidget::keyPressEvent(event);
+    }
+};
 
 MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     setObjectName("music-panel");
@@ -117,9 +141,22 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     list_row->addStretch();
     layout->addLayout(list_row);
 
-    list_ = new QListWidget(this);
+    // Videos show above the playlist; songs leave the whole space to the list.
+    auto* files_split = new QSplitter(Qt::Vertical, this);
+    files_split->setObjectName("music-files-splitter");
+    video_ = new VideoView(files_split);
+    video_->setObjectName("music-video-widget");
+    video_->setMinimumHeight(80);
+    video_->setToolTip(tr("Double-click for full screen (Esc to leave)"));
+    video_->hide();
+    player_->setVideoOutput(video_);
+    list_ = new QListWidget(files_split);
     list_->setObjectName("music-track-list");
-    layout->addWidget(list_, 1);
+    files_split->addWidget(video_);
+    files_split->addWidget(list_);
+    files_split->setStretchFactor(0, 3);
+    files_split->setStretchFactor(1, 1);
+    layout->addWidget(files_split, 1);
 
     auto stored = settings();
     const int volume = stored.value(QStringLiteral("music/volume"), 80).toInt();
@@ -182,6 +219,10 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     });
     connect(player_, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
         if (status == QMediaPlayer::EndOfMedia) next_track(true);
+    });
+    connect(player_, &QMediaPlayer::hasVideoChanged, this, [this](bool video) { video_->setVisible(video); });
+    connect(player_, &QMediaPlayer::playbackStateChanged, this, [this](QMediaPlayer::PlaybackState state) {
+        if (state == QMediaPlayer::PlayingState && on_started_playing) on_started_playing();
     });
     connect(player_, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString& message) {
         now_playing_->setText(tr("Can't play this file: %1").arg(message));
