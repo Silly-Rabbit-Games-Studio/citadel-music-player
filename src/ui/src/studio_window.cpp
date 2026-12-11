@@ -46,6 +46,9 @@
 #include "rabbitstudio/platforms/medal_bridge.hpp"
 #include "rabbitstudio/audio/device_discovery.hpp"
 
+// Q_INIT_RESOURCE must be used outside any namespace.
+static void init_rabbitstudio_ui_resources() { Q_INIT_RESOURCE(rabbitstudio_ui); }
+
 namespace rabbitstudio {
 namespace {
 constexpr auto kAppOrganization = "Silly Rabbit Games Studio";
@@ -432,7 +435,7 @@ QWidget* create_controls_panel(StudioController& controller, QWidget* parent) {
 
 StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     : QMainWindow(parent), controller_(controller) {
-    Q_INIT_RESOURCE(rabbitstudio_ui);
+    init_rabbitstudio_ui_resources();
     setObjectName("studio-window");
     setWindowTitle(app_display_name());
     setWindowIcon(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")));

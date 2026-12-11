@@ -23,15 +23,18 @@
 #include "rabbitstudio/ui/studio_controller.hpp"
 #include "rabbitstudio/ui/studio_window.hpp"
 
+// Q_INIT_RESOURCE must be used outside any namespace.
+static void init_test_resources() { Q_INIT_RESOURCE(rabbitstudio_ui); }
+
 namespace rabbitstudio {
 
 TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
-    Q_INIT_RESOURCE(rabbitstudio_ui);
     qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("windows"));
     int argc = 1;
     char application_name[] = "rabbitstudio_ui_tests";
     char* argv[] = {application_name, nullptr};
     QApplication application(argc, argv);
+    init_test_resources();
     EXPECT_TRUE(QFile::exists(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")));
     EXPECT_FALSE(QIcon(QStringLiteral(":/rabbitstudio/icons/rabbit-studio.ico")).isNull());
     QSettings(QStringLiteral("Silly Rabbit Games Studio"), QStringLiteral("Silly Rabbit Music Player")).clear();

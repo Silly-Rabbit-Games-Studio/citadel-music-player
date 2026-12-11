@@ -15,6 +15,9 @@ find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network)
 find_package(FFMPEG QUIET)
 
 function(rabbitstudio_deploy_qt_platform_plugins target)
+    if(NOT WIN32)
+        return()
+    endif()
     set(plugin_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/platforms")
     set(imageformat_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/imageformats")
     add_custom_command(TARGET ${target} POST_BUILD
