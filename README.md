@@ -2,6 +2,14 @@
 
 _Formerly CTC Player and Citadel Music Player. Settings and website sign-ins from Citadel Music Player builds carry over._
 
+## Repository layout
+
+| Folder | What it is |
+| --- | --- |
+| `app/` | **The combined Silly Rabbit Music Player** (C++20, Qt 6, FFmpeg): recording and streaming studio, with the music player being rebuilt inside it. Formerly Rabbit Video Studios. See `app/README.md`. |
+| `full/` | Current music player release, 2.x (Electron). Retired once `app/` has the same features. |
+| `lite/` | Current Lite edition, 2.x (WebView2). Retired once `app/` has the same features. |
+
 Silly Rabbit Music Player is a downloadable music and media player from **GameForge Collective Studios**. The main edition combines a local audio/video library with secure website navigation. Silly Rabbit Music Player Lite uses Windows WebView2 for lower memory and download size.
 
 ## Features
