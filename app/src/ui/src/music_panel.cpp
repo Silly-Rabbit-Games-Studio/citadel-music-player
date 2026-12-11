@@ -1,7 +1,11 @@
 #include "rabbitstudio/ui/music_panel.hpp"
 
+#include "rabbitstudio/music/spectrum.hpp"
+#include "rabbitstudio/ui/spectrum_widget.hpp"
+
 #include <algorithm>
 
+#include <QAudioBuffer>
 #include <QAudioDevice>
 #include <QAudioOutput>
 #include <QComboBox>
@@ -21,6 +25,10 @@
 #include <QSplitter>
 #include <QVBoxLayout>
 #include <QVideoWidget>
+#include <QtGlobal>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+#include <QAudioBufferOutput>
+#endif
 
 namespace rabbitstudio {
 namespace {
@@ -70,6 +78,27 @@ protected:
 
 MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     setObjectName("music-panel");
+    // Classic dark deck look: green LCD text, grey bevelled buttons.
+    setStyleSheet(QStringLiteral(
+        "#music-panel { background: #15181d; }"
+        "#music-panel QLabel { color: #b8c4d0; }"
+        "#music-panel #music-now-playing, #music-panel #music-time-label {"
+        "  color: #00e640; background: #000; border: 1px solid #2c3440; padding: 4px 6px;"
+        "  font-family: 'Consolas', 'Courier New', monospace; }"
+        "#music-panel QPushButton { color: #dfe6ee; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "  stop:0 #4a5260, stop:1 #2b313a); border: 1px solid #0d0f12; border-top-color: #6b7482;"
+        "  border-left-color: #6b7482; padding: 4px 6px; }"
+        "#music-panel QPushButton:pressed, #music-panel QPushButton:checked { background: #1d2229;"
+        "  border-top-color: #0d0f12; border-left-color: #0d0f12; border-bottom-color: #6b7482;"
+        "  border-right-color: #6b7482; color: #00e640; }"
+        "#music-panel QListWidget { background: #000; color: #00e640; border: 1px solid #2c3440;"
+        "  font-family: 'Consolas', 'Courier New', monospace; }"
+        "#music-panel QListWidget::item:selected { background: #1b3d8f; color: #fff; }"
+        "#music-panel QComboBox { background: #000; color: #00e640; border: 1px solid #2c3440; padding: 2px 4px; }"
+        "#music-panel QSlider::groove:horizontal { height: 6px; background: #000; border: 1px solid #2c3440; }"
+        "#music-panel QSlider::handle:horizontal { width: 12px; margin: -5px 0; background: #b8c4d0;"
+        "  border: 1px solid #0d0f12; }"
+        "#music-panel QSlider::sub-page:horizontal { background: #00a830; }"));
     player_ = new QMediaPlayer(this);
     audio_ = new QAudioOutput(this);
     player_->setAudioOutput(audio_);
@@ -86,7 +115,16 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     // Long titles are cut off instead of widening the window.
     now_playing_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     now_playing_->setMinimumWidth(40);
-    layout->addWidget(now_playing_);
+    // Deck: the LCD (title + time) on the left, the visualizer on the right.
+    auto* deck = new QHBoxLayout();
+    auto* lcd = new QVBoxLayout();
+    lcd->setSpacing(2);
+    lcd->addWidget(now_playing_);
+    deck->addLayout(lcd, 3);
+    spectrum_ = new SpectrumWidget(20, this);
+    deck->addWidget(spectrum_, 2);
+    layout->addLayout(deck);
+    attach_visualizer();
 
     auto* seek_row = new QHBoxLayout();
     seek_ = new QSlider(Qt::Horizontal, this);
@@ -95,8 +133,8 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     seek_->setMinimumWidth(60);
     time_ = new QLabel(QStringLiteral("0:00 / 0:00"), this);
     time_->setObjectName("music-time-label");
+    lcd->addWidget(time_);
     seek_row->addWidget(seek_, 1);
-    seek_row->addWidget(time_);
     layout->addLayout(seek_row);
 
     auto* transport = new QHBoxLayout();
@@ -109,11 +147,25 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     shuffle_ = transport_button(QStringLiteral("Shuffle"), "music-shuffle-button", tr("Shuffle"), this);
     shuffle_->setCheckable(true);
     repeat_ = transport_button(QStringLiteral("Repeat: off"), "music-repeat-button", tr("Repeat off / one / all"), this);
-    for (auto* button : {previous, back, play_, stop_button, forward, next, shuffle_, repeat_}) {
+    auto* mini = transport_button(tr("Mini"), "music-mini-button", tr("Small player: hide the playlist"), this);
+    mini->setCheckable(true);
+    auto* on_top = transport_button(tr("Boss mode"), "music-on-top-button", tr("Keep the player on top of other windows"), this);
+    on_top->setCheckable(true);
+    connect(mini, &QPushButton::toggled, this, [this](bool on) { set_mini(on); });
+    connect(on_top, &QPushButton::toggled, this, [this](bool on) {
+        QWidget* top = window();
+        top->setWindowFlag(Qt::WindowStaysOnTopHint, on);
+        top->show();  // changing window flags hides the window until shown again
+    });
+    for (auto* button : {previous, back, play_, stop_button, forward, next}) {
         transport->addWidget(button);
     }
     transport->addStretch();
     layout->addLayout(transport);
+    auto* modes = new QHBoxLayout();
+    for (auto* button : {shuffle_, repeat_, mini, on_top}) modes->addWidget(button);
+    modes->addStretch();
+    layout->addLayout(modes);
 
     auto* audio_row = new QHBoxLayout();
     audio_row->addWidget(new QLabel(tr("Volume"), this));
@@ -131,6 +183,11 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     audio_row->addWidget(outputs_, 1);
     layout->addLayout(audio_row);
 
+    // Playlist area; Mini mode hides it for a small deck-only player.
+    library_ = new QWidget(this);
+    library_->setObjectName("music-library");
+    auto* library_layout = new QVBoxLayout(library_);
+    library_layout->setContentsMargins(0, 0, 0, 0);
     auto* list_row = new QHBoxLayout();
     auto* add = transport_button(tr("Add files..."), "music-add-button", tr("Add songs or videos from this PC"), this);
     auto* remove = transport_button(tr("Remove"), "music-remove-button", tr("Remove the selected track"), this);
@@ -139,10 +196,10 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     list_row->addWidget(remove);
     list_row->addWidget(clear);
     list_row->addStretch();
-    layout->addLayout(list_row);
+    library_layout->addLayout(list_row);
 
     // Videos show above the playlist; songs leave the whole space to the list.
-    auto* files_split = new QSplitter(Qt::Vertical, this);
+    auto* files_split = new QSplitter(Qt::Vertical, library_);
     files_split->setObjectName("music-files-splitter");
     video_ = new VideoView(files_split);
     video_->setObjectName("music-video-widget");
@@ -156,7 +213,8 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     files_split->addWidget(list_);
     files_split->setStretchFactor(0, 3);
     files_split->setStretchFactor(1, 1);
-    layout->addWidget(files_split, 1);
+    library_layout->addWidget(files_split, 1);
+    layout->addWidget(library_, 1);
 
     auto stored = settings();
     const int volume = stored.value(QStringLiteral("music/volume"), 80).toInt();
@@ -220,6 +278,9 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     connect(player_, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
         if (status == QMediaPlayer::EndOfMedia) next_track(true);
     });
+    connect(player_, &QMediaPlayer::playbackStateChanged, this, [this](QMediaPlayer::PlaybackState state) {
+        if (state != QMediaPlayer::PlayingState) spectrum_->clear();
+    });
     connect(player_, &QMediaPlayer::hasVideoChanged, this, [this](bool video) { video_->setVisible(video); });
     connect(player_, &QMediaPlayer::playbackStateChanged, this, [this](QMediaPlayer::PlaybackState state) {
         if (state == QMediaPlayer::PlayingState && on_started_playing) on_started_playing();
@@ -227,6 +288,47 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     connect(player_, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString& message) {
         now_playing_->setText(tr("Can't play this file: %1").arg(message));
     });
+}
+
+void MusicPanel::set_mini(bool on) {
+    QWidget* top = window();
+    if (on) {
+        normal_size_ = top->size();
+        library_->hide();
+        top->adjustSize();
+        top->resize(std::max(top->minimumSizeHint().width(), 420), top->minimumSizeHint().height());
+    } else {
+        library_->show();
+        if (normal_size_.isValid()) top->resize(normal_size_);
+    }
+}
+
+void MusicPanel::attach_visualizer() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // Qt hands us a copy of the audio being played; turn it into bars ~30 times a second.
+    auto* tap = new QAudioBufferOutput(this);
+    player_->setAudioBufferOutput(tap);
+    connect(tap, &QAudioBufferOutput::audioBufferReceived, this, [this](const QAudioBuffer& buffer) {
+        if (!spectrum_->isVisible() || !buffer.isValid()) return;
+        const QAudioFormat format = buffer.format();
+        const int channels = format.channelCount();
+        const auto frames = static_cast<std::size_t>(buffer.frameCount());
+        std::vector<float> samples(frames * static_cast<std::size_t>(std::max(channels, 1)));
+        const std::size_t count = std::min<std::size_t>(samples.size(), static_cast<std::size_t>(buffer.sampleCount()));
+        for (std::size_t i = 0; i < count; ++i) {
+            switch (format.sampleFormat()) {
+            case QAudioFormat::Float: samples[i] = buffer.constData<float>()[i]; break;
+            case QAudioFormat::Int16: samples[i] = static_cast<float>(buffer.constData<qint16>()[i]) / 32768.0f; break;
+            case QAudioFormat::Int32:
+                samples[i] = static_cast<float>(static_cast<double>(buffer.constData<qint32>()[i]) / 2147483648.0);
+                break;
+            case QAudioFormat::UInt8: samples[i] = (static_cast<float>(buffer.constData<quint8>()[i]) - 128.0f) / 128.0f; break;
+            default: return;
+            }
+        }
+        spectrum_->set_levels(music::spectrum_bands(samples.data(), frames, channels, format.sampleRate(), 20));
+    });
+#endif
 }
 
 int MusicPanel::add_files(const QStringList& paths) {

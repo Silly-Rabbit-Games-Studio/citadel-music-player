@@ -152,6 +152,7 @@ rabbitstudio_enable_warnings(rabbitstudio_output)
 
 add_library(rabbitstudio_music STATIC
     src/music/src/playlist.cpp
+    src/music/src/spectrum.cpp
 )
 target_include_directories(rabbitstudio_music PUBLIC src/music/include)
 rabbitstudio_enable_warnings(rabbitstudio_music)
@@ -171,6 +172,7 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/music_panel.cpp
     src/ui/src/web_surface.cpp
     src/ui/src/watch_panel.cpp
+    src/ui/src/spectrum_widget.cpp
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
 if(WIN32)
@@ -398,6 +400,7 @@ if(RABBITSTUDIO_BUILD_TESTS)
 
     add_executable(rabbitstudio_music_tests
         tests/music/playlist_test.cpp
+        tests/music/spectrum_test.cpp
     )
     target_link_libraries(rabbitstudio_music_tests PRIVATE rabbitstudio_music GTest::gtest_main)
     rabbitstudio_enable_warnings(rabbitstudio_music_tests)
