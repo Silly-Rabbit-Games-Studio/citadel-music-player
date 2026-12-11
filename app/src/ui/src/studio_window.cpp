@@ -36,6 +36,7 @@
 #include <QNetworkRequest>
 #include <QStringList>
 #include <QVector>
+#include <QScrollArea>
 #include <QTabWidget>
 #include <QTimer>
 #include <QUrl>
@@ -641,7 +642,6 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     toolbar->addWidget(medal_button);
     toolbar->addWidget(record_button);
     toolbar->addWidget(stream_button);
-    root->addLayout(toolbar);
 
     auto* scenes_panel = create_scene_panel(controller_, central);
     auto* sources_panel = create_source_panel(controller_, central);
@@ -656,11 +656,18 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     main_tabs->setObjectName("main-tabs");
     auto* music_panel = new MusicPanel(main_tabs);
     main_tabs->addTab(music_panel, tr("Music"));
-    auto* studio_page = new QWidget(main_tabs);
+    // The studio needs a lot of room, so it scrolls instead of forcing a huge window.
+    auto* studio_scroll = new QScrollArea(main_tabs);
+    studio_scroll->setObjectName("studio-scroll");
+    studio_scroll->setWidgetResizable(true);
+    studio_scroll->setFrameShape(QFrame::NoFrame);
+    auto* studio_page = new QWidget(studio_scroll);
     studio_page->setObjectName("studio-page");
     auto* studio_layout = new QVBoxLayout(studio_page);
     studio_layout->setContentsMargins(0, 0, 0, 0);
-    main_tabs->addTab(studio_page, tr("Studio"));
+    studio_layout->addLayout(toolbar);
+    studio_scroll->setWidget(studio_page);
+    main_tabs->addTab(studio_scroll, tr("Studio"));
     root->addWidget(main_tabs, 1);
 
     auto* body = new QSplitter(Qt::Horizontal, studio_page);
@@ -700,6 +707,10 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     studio_layout->addWidget(bottom);
     auto* status_panel = create_status_strip(controller_, central);
     status_label_ = status_panel->findChild<QLabel*>("status-panel-label");
+    if (status_label_ != nullptr) {
+        status_label_->setSizePolicy(QSizePolicy::Ignored, status_label_->sizePolicy().verticalPolicy());
+        status_label_->setMinimumWidth(40);
+    }
     root->addWidget(status_panel);
     setCentralWidget(central);
 
