@@ -34,6 +34,9 @@ QPushButton* transport_button(const QString& text, const char* name, const QStri
     auto* button = new QPushButton(text, parent);
     button->setObjectName(name);
     button->setToolTip(tip);
+    // Let the buttons shrink so the player fits a small window.
+    button->setMinimumWidth(34);
+    button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     return button;
 }
 
@@ -56,12 +59,16 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     big.setPointSizeF(big.pointSizeF() * 1.3);
     big.setBold(true);
     now_playing_->setFont(big);
+    // Long titles are cut off instead of widening the window.
+    now_playing_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    now_playing_->setMinimumWidth(40);
     layout->addWidget(now_playing_);
 
     auto* seek_row = new QHBoxLayout();
     seek_ = new QSlider(Qt::Horizontal, this);
     seek_->setObjectName("music-seek-slider");
     seek_->setRange(0, 0);
+    seek_->setMinimumWidth(60);
     time_ = new QLabel(QStringLiteral("0:00 / 0:00"), this);
     time_->setObjectName("music-time-label");
     seek_row->addWidget(seek_, 1);
@@ -89,22 +96,21 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     volume_ = new QSlider(Qt::Horizontal, this);
     volume_->setObjectName("music-volume-slider");
     volume_->setRange(0, 100);
+    volume_->setMinimumWidth(40);
     audio_row->addWidget(volume_, 1);
     audio_row->addWidget(new QLabel(tr("OUT"), this));
     outputs_ = new QComboBox(this);
     outputs_->setObjectName("music-output-combo");
     outputs_->setToolTip(tr("Send music to another device, such as a virtual cable for Discord or OBS"));
-    outputs_->setMinimumContentsLength(18);
+    outputs_->setMinimumContentsLength(6);
+    outputs_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     audio_row->addWidget(outputs_, 1);
     layout->addLayout(audio_row);
 
     auto* list_row = new QHBoxLayout();
-    auto* add = new QPushButton(tr("Add files..."), this);
-    add->setObjectName("music-add-button");
-    auto* remove = new QPushButton(tr("Remove"), this);
-    remove->setObjectName("music-remove-button");
-    auto* clear = new QPushButton(tr("Clear"), this);
-    clear->setObjectName("music-clear-button");
+    auto* add = transport_button(tr("Add files..."), "music-add-button", tr("Add songs or videos from this PC"), this);
+    auto* remove = transport_button(tr("Remove"), "music-remove-button", tr("Remove the selected track"), this);
+    auto* clear = transport_button(tr("Clear"), "music-clear-button", tr("Empty the playlist"), this);
     list_row->addWidget(add);
     list_row->addWidget(remove);
     list_row->addWidget(clear);

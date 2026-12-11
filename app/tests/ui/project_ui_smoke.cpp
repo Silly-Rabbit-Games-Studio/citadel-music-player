@@ -18,6 +18,7 @@
 #include <QSlider>
 #include <QSplitter>
 #include <QSettings>
+#include <QScrollArea>
 #include <QTabWidget>
 
 #include "rabbitstudio/ui/studio_controller.hpp"
@@ -132,6 +133,32 @@ TEST(ProjectUiSmoke, MusicTabComesFirstWithPlayerControls) {
     EXPECT_EQ(repeat->text(), QStringLiteral("Repeat: one"));
     repeat->click();
     EXPECT_EQ(repeat->text(), QStringLiteral("Repeat: off"));
+}
+
+TEST(ProjectUiSmoke, WindowCanShrinkToACompactPlayer) {
+    use_default_test_platform();
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    init_test_resources();
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+    window.show();
+
+    // A very long song title must not widen the window.
+    auto* music = dynamic_cast<MusicPanel*>(window.findChild<QWidget*>("music-panel"));
+    ASSERT_NE(music, nullptr);
+    music->add_files({QStringLiteral("/music/") + QString(200, QLatin1Char('x')) + QStringLiteral(".mp3")});
+
+    const QSize minimum = window.minimumSizeHint();
+    EXPECT_LE(minimum.width(), 480);
+    EXPECT_LE(minimum.height(), 420);
+    window.resize(480, 420);
+    EXPECT_LE(window.width(), 480);
+    EXPECT_LE(window.height(), 420);
+    EXPECT_NE(window.findChild<QScrollArea*>("studio-scroll"), nullptr);
 }
 
 TEST(ProjectUiSmoke, SceneAndMixerPanelsExposeEditableControls) {
