@@ -1,3 +1,285 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title>Citadel Music Player</title><style>
-:root{color-scheme:dark;font:12px "Segoe UI",sans-serif;background:#080b12;color:#d8e4ef;--cyan:#55d5d9;--amber:#f4b84a}*{box-sizing:border-box}body{margin:0;background:#080b12}button,select,input{font:inherit;color:inherit}.deck{position:fixed;right:0;top:0;width:320px;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-left:2px solid #465064;background:linear-gradient(160deg,#20293a,#101623 58%,#283145)}.logo strong{display:block;color:var(--amber);font-size:14px}.logo small{color:#8da0b8}.display{height:105px;padding:10px;border:2px inset #3a4557;background:#020706;color:var(--cyan)}.track-title{font:700 13px monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.artist{color:#8eb6a8;margin-top:4px}.spectrum{display:flex;align-items:end;gap:4px;height:42px;margin-top:7px}.spectrum i{width:9px;height:4px;background:linear-gradient(#e76845,var(--amber),#64c96b);transition:height 60ms linear}.spectrum.fallback i{animation:pulse .65s infinite alternate}.spectrum.idle i{animation:none!important;height:4px!important}@keyframes pulse{from{height:5px}to{height:35px}}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.controls button,.controls select,.local button,.site-input{border:1px outset #5b6678;background:linear-gradient(#39455a,#1b2331);padding:7px}.wide,.controls select,.site-input,.volume-row{grid-column:1/-1}.site-input{width:100%}.volume-row{display:flex;align-items:center;gap:7px;color:#9aa9b7}.volume{width:100%;accent-color:var(--amber)}.local{display:none;position:fixed;inset:0;z-index:4;padding:14px;background:#0b101a}.local.open{display:grid;grid-template-rows:auto auto 1fr auto;gap:10px}.local-title{display:flex;justify-content:space-between;background:#202a3b;padding:8px;color:var(--amber)}.tracks{overflow:auto;border:2px inset #364153;background:#03070c;padding:6px}.track button{display:block;width:100%;text-align:left;border:0;background:transparent;color:#84d7dc;padding:7px}.track.active button{background:#27364a;color:#fff}.media{width:100%;max-height:210px;background:#000}body.mini .deck{left:0;right:0;top:auto;bottom:0;width:100%;height:92px;display:block;padding:7px 9px}body.mini .logo,body.mini .display,body.mini .site-input,body.mini select,body.mini .volume-row,body.mini #back,body.mini #list,body.mini #boss,body.mini #licenses,body.mini #viz{display:none}body.mini .controls{grid-template-columns:repeat(7,1fr)}
-</style></head><body><header class="deck"><div class="logo"><strong>CITADEL MUSIC PLAYER</strong><small>GAMEFORGE COLLECTIVE STUDIOS</small></div><div class="display"><div id="trackTitle" class="track-title">Music website and local library</div><div id="artist" class="artist">Choose a song to begin</div><div id="spectrum" class="spectrum idle"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="controls"><button id="back">BACK</button><button id="play">PLAY</button><button id="pause">PAUSE</button><button id="previous">PREVIOUS</button><button id="next">NEXT / SKIP</button><button id="minus10">-10 SEC</button><button id="plus10">+10 SEC</button><button id="shuffle">SHUFFLE</button><button id="repeat">REPEAT OFF</button><button id="list">LIST</button><button id="mini">MINI</button><button id="boss">BOSS MODE</button><button id="viz">VISUALIZER ON</button><button id="licenses" class="wide">ABOUT / LICENSES</button><select id="services"><option value="">MUSIC & VIDEO WEBSITES</option><option value="https://music.youtube.com">YouTube Music</option><option value="https://www.youtube.com">YouTube</option><option value="https://open.spotify.com">Spotify</option><option value="https://music.apple.com">Apple Music</option><option value="https://listen.tidal.com">TIDAL</option><option value="https://soundcloud.com">SoundCloud</option><option value="https://bandcamp.com">Bandcamp</option><option value="https://www.mixcloud.com">Mixcloud</option><option value="https://www.twitch.tv">Twitch</option><option value="https://kick.com">Kick</option><option value="https://www.netflix.com">Netflix</option><option value="https://www.disneyplus.com">Disney+</option><option value="https://www.max.com">Max</option><option value="https://www.hulu.com">Hulu</option><option value="https://www.primevideo.com">Prime Video</option><option value="https://www.peacocktv.com">Peacock</option><option value="https://www.paramountplus.com">Paramount+</option><option value="https://plus.espn.com">ESPN+</option><option value="https://www.crunchyroll.com">Crunchyroll</option></select><input id="siteUrl" class="site-input" value="https://music.youtube.com"><button id="go">GO</button><div class="volume-row">VOL <input id="volume" class="volume" type="range" min="0" max="1" step=".05" value=".8"></div></div></header><section id="local" class="local"><div class="local-title"><span>LOCAL LIBRARY AND PLAYLIST</span><button id="closeList">CLOSE</button></div><div><button id="addMedia">+ ADD AUDIO / VIDEO</button></div><div id="tracks" class="tracks"></div><audio id="audio" class="media" controls></audio><video id="video" class="media" controls hidden></video></section><script src="../shared/media-controller.js"></script><script src="../shared/visualizer.js"></script><script src="player.js"></script></body></html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Silly Rabbit Music Player</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          12px 'Segoe UI',
+          sans-serif;
+        background: #080b12;
+        color: #d8e4ef;
+        --cyan: #55d5d9;
+        --amber: #f4b84a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #080b12;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      .deck {
+        position: fixed;
+        right: 0;
+        top: 0;
+        width: 320px;
+        height: 100vh;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        border-left: 2px solid #465064;
+        background: linear-gradient(160deg, #20293a, #101623 58%, #283145);
+      }
+      .logo strong {
+        display: block;
+        color: var(--amber);
+        font-size: 14px;
+      }
+      .logo small {
+        color: #8da0b8;
+      }
+      .display {
+        height: 105px;
+        padding: 10px;
+        border: 2px inset #3a4557;
+        background: #020706;
+        color: var(--cyan);
+      }
+      .track-title {
+        font: 700 13px monospace;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .artist {
+        color: #8eb6a8;
+        margin-top: 4px;
+      }
+      .spectrum {
+        display: flex;
+        align-items: end;
+        gap: 4px;
+        height: 42px;
+        margin-top: 7px;
+      }
+      .spectrum i {
+        width: 9px;
+        height: 4px;
+        background: linear-gradient(#e76845, var(--amber), #64c96b);
+        transition: height 60ms linear;
+      }
+      .spectrum.fallback i {
+        animation: pulse 0.65s infinite alternate;
+      }
+      .spectrum.idle i {
+        animation: none !important;
+        height: 4px !important;
+      }
+      @keyframes pulse {
+        from {
+          height: 5px;
+        }
+        to {
+          height: 35px;
+        }
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .controls button,
+      .controls select,
+      .local button,
+      .site-input {
+        border: 1px outset #5b6678;
+        background: linear-gradient(#39455a, #1b2331);
+        padding: 7px;
+      }
+      .wide,
+      .controls select,
+      .site-input,
+      .volume-row {
+        grid-column: 1/-1;
+      }
+      .site-input {
+        width: 100%;
+      }
+      .volume-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #9aa9b7;
+      }
+      .output {
+        flex: 1;
+        min-width: 0;
+        border: 1px outset #5b6678;
+        background: #1b2331;
+        padding: 5px;
+      }
+      .volume {
+        width: 100%;
+        accent-color: var(--amber);
+      }
+      .local {
+        display: none;
+        position: fixed;
+        /* Sit where the website normally is, so the control deck stays usable. */
+        inset: 0 320px 0 0;
+        z-index: 4;
+        padding: 14px;
+        background: #0b101a;
+      }
+      .local.open {
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 10px;
+      }
+      .local-title {
+        display: flex;
+        justify-content: space-between;
+        background: #202a3b;
+        padding: 8px;
+        color: var(--amber);
+      }
+      .tracks {
+        overflow: auto;
+        border: 2px inset #364153;
+        background: #03070c;
+        padding: 6px;
+      }
+      .track button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: transparent;
+        color: #84d7dc;
+        padding: 7px;
+      }
+      .track.active button {
+        background: #27364a;
+        color: #fff;
+      }
+      .media {
+        width: 100%;
+        max-height: 210px;
+        background: #000;
+      }
+      body.mini .deck {
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: 100%;
+        height: 92px;
+        display: block;
+        padding: 7px 9px;
+      }
+      body.mini .logo,
+      body.mini .display,
+      body.mini .site-input,
+      body.mini select,
+      body.mini .volume-row,
+      body.mini #back,
+      body.mini #list,
+      body.mini #boss,
+      body.mini #licenses,
+      body.mini #viz {
+        display: none;
+      }
+      body.mini .local {
+        inset: 0 0 92px 0;
+      }
+      body.mini .controls {
+        grid-template-columns: repeat(7, 1fr);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="deck">
+      <div class="logo">
+        <strong>SILLY RABBIT MUSIC PLAYER</strong><small>GAMEFORGE COLLECTIVE STUDIOS</small>
+      </div>
+      <div class="display">
+        <div id="trackTitle" class="track-title">Music website and local library</div>
+        <div id="artist" class="artist">Choose a song to begin</div>
+        <div id="spectrum" class="spectrum idle">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="back">BACK</button><button id="play">PLAY</button
+        ><button id="pause">PAUSE</button><button id="previous">PREVIOUS</button
+        ><button id="next">NEXT / SKIP</button><button id="minus10">-10 SEC</button
+        ><button id="plus10">+10 SEC</button><button id="shuffle">SHUFFLE</button
+        ><button id="repeat">REPEAT OFF</button><button id="list">LIST</button
+        ><button id="mini">MINI</button><button id="boss">BOSS MODE</button
+        ><button id="viz">VISUALIZER ON</button
+        ><button id="licenses" class="wide">ABOUT / LICENSES</button
+        ><select id="services">
+          <option value="">MUSIC & VIDEO WEBSITES</option>
+          <option value="https://music.youtube.com">YouTube Music</option>
+          <option value="https://www.youtube.com">YouTube</option>
+          <option value="https://open.spotify.com">Spotify</option>
+          <option value="https://music.apple.com">Apple Music</option>
+          <option value="https://listen.tidal.com">TIDAL</option>
+          <option value="https://soundcloud.com">SoundCloud</option>
+          <option value="https://bandcamp.com">Bandcamp</option>
+          <option value="https://www.mixcloud.com">Mixcloud</option>
+          <option value="https://www.twitch.tv">Twitch</option>
+          <option value="https://kick.com">Kick</option>
+          <option value="https://www.netflix.com">Netflix</option>
+          <option value="https://www.disneyplus.com">Disney+</option>
+          <option value="https://www.max.com">Max</option>
+          <option value="https://www.hulu.com">Hulu</option>
+          <option value="https://www.primevideo.com">Prime Video</option>
+          <option value="https://www.peacocktv.com">Peacock</option>
+          <option value="https://www.paramountplus.com">Paramount+</option>
+          <option value="https://plus.espn.com">ESPN+</option>
+          <option value="https://www.crunchyroll.com">Crunchyroll</option></select
+        ><input id="siteUrl" class="site-input" value="https://music.youtube.com" /><button id="go">
+          GO
+        </button>
+        <label
+          class="volume-row"
+          title="Pick a virtual cable (e.g. VB-CABLE or Voicemeeter) to send the music into Discord, OBS or other streaming apps."
+        >
+          OUT
+          <select id="output" class="output">
+            <option value="">Default speakers</option>
+          </select>
+        </label>
+        <div class="volume-row">
+          VOL
+          <input id="volume" class="volume" type="range" min="0" max="1" step=".05" value=".8" />
+        </div>
+      </div>
+    </header>
+    <section id="local" class="local">
+      <div class="local-title">
+        <span>LOCAL LIBRARY AND PLAYLIST</span><button id="closeList">CLOSE</button>
+      </div>
+      <div><button id="addMedia">+ ADD AUDIO / VIDEO</button></div>
+      <div id="tracks" class="tracks"></div>
+      <audio id="audio" class="media" controls></audio
+      ><video id="video" class="media" controls hidden></video>
+    </section>
+    <script src="../shared/media-controller.js"></script>
+    <script src="../shared/visualizer.js"></script>
+    <script src="player.js"></script>
+  </body>
+</html>
