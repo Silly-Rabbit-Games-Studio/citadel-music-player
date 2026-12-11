@@ -2,6 +2,7 @@
 
 #include <functional>
 
+#include <QSize>
 #include <QStringList>
 #include <QWidget>
 
@@ -19,6 +20,7 @@ class QSlider;
 namespace rabbitstudio {
 
 class VideoView;
+class SpectrumWidget;
 
 // The Music tab: local playlist with Winamp-style transport controls, a volume
 // slider and an output-device picker (so music can go to a virtual cable for
@@ -35,6 +37,8 @@ public:
     void next_track(bool ended = false);
     void previous_track();
     void set_output_device(const QString& description);
+    // Mini mode: only the deck (title, visualizer, buttons) stays visible.
+    void set_mini(bool on);
 
     // Called when a local song or video starts, so the Watch tab can pause.
     std::function<void()> on_started_playing;
@@ -49,6 +53,7 @@ private:
     void refresh_now_playing();
     void load_current(bool autoplay);
     void cycle_repeat();
+    void attach_visualizer();
 
     music::Playlist playlist_;
     QMediaPlayer* player_ = nullptr;
@@ -65,6 +70,9 @@ private:
     QPushButton* repeat_ = nullptr;
     QString last_folder_;
     VideoView* video_ = nullptr;
+    SpectrumWidget* spectrum_ = nullptr;
+    QWidget* library_ = nullptr;
+    QSize normal_size_;
 };
 
 }  // namespace rabbitstudio

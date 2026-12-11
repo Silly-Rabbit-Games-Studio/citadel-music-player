@@ -26,6 +26,7 @@
 #include "rabbitstudio/ui/music_panel.hpp"
 #include "rabbitstudio/ui/web_surface.hpp"
 #include "rabbitstudio/ui/watch_panel.hpp"
+#include "rabbitstudio/ui/spectrum_widget.hpp"
 
 #include <QTemporaryDir>
 
@@ -157,10 +158,10 @@ TEST(ProjectUiSmoke, WindowCanShrinkToACompactPlayer) {
 
     const QSize minimum = window.minimumSizeHint();
     EXPECT_LE(minimum.width(), 480);
-    EXPECT_LE(minimum.height(), 420);
-    window.resize(480, 420);
+    EXPECT_LE(minimum.height(), 460);
+    window.resize(480, 460);
     EXPECT_LE(window.width(), 480);
-    EXPECT_LE(window.height(), 420);
+    EXPECT_LE(window.height(), 460);
     EXPECT_NE(window.findChild<QScrollArea*>("studio-scroll"), nullptr);
 }
 
@@ -213,6 +214,50 @@ TEST(ProjectUiSmoke, WatchTabPlaysVideoWebsites) {
 
     watch->open(QStringLiteral("youtube.com"));
     EXPECT_EQ(watch->findChild<QLineEdit*>("web-address-edit")->text(), QStringLiteral("https://youtube.com"));
+}
+
+TEST(ProjectUiSmoke, MusicTabHasTheClassicDeckAndVisualizer) {
+    use_default_test_platform();
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    init_test_resources();
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+    window.resize(720, 560);
+    window.show();
+
+    auto* spectrum = dynamic_cast<SpectrumWidget*>(window.findChild<QWidget*>("music-spectrum"));
+    ASSERT_NE(spectrum, nullptr);
+    ASSERT_EQ(spectrum->levels().size(), 20u);
+    spectrum->set_levels(std::vector<float>(20, 0.75f));
+    EXPECT_FLOAT_EQ(spectrum->levels()[3], 0.75f);
+    spectrum->clear();
+    EXPECT_FLOAT_EQ(spectrum->levels()[3], 0.0f);
+
+    const auto* music = window.findChild<QWidget*>("music-panel");
+    ASSERT_NE(music, nullptr);
+    EXPECT_TRUE(music->styleSheet().contains(QStringLiteral("#00e640")));
+
+    auto* panel = dynamic_cast<MusicPanel*>(const_cast<QWidget*>(music));
+    ASSERT_NE(panel, nullptr);
+    panel->set_mini(true);
+    EXPECT_FALSE(panel->findChild<QWidget*>("music-library")->isVisible());
+    EXPECT_LE(window.height(), 460);
+    panel->set_mini(false);
+    EXPECT_TRUE(panel->findChild<QWidget*>("music-library")->isVisible());
+    EXPECT_EQ(window.size(), QSize(720, 560));
+
+    if (const QByteArray shot = qgetenv("RABBITSTUDIO_UI_SCREENSHOT"); !shot.isEmpty()) {
+        spectrum->set_levels({0.2f, 0.5f, 0.8f, 0.9f, 0.7f, 0.6f, 0.75f, 0.5f, 0.45f, 0.6f,
+                              0.4f, 0.35f, 0.5f, 0.3f, 0.25f, 0.3f, 0.2f, 0.15f, 0.1f, 0.05f});
+        window.grab().save(QString::fromLocal8Bit(shot));
+        panel->set_mini(true);
+        window.grab().save(QString::fromLocal8Bit(shot) + QStringLiteral(".mini.png"));
+        panel->set_mini(false);
+    }
 }
 
 TEST(ProjectUiSmoke, SceneAndMixerPanelsExposeEditableControls) {
