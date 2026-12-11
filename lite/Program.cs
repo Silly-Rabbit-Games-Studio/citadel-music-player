@@ -24,8 +24,11 @@ namespace CTCPlayerEdgeEdition {
  public sealed class PlayerForm:Form {
   new const string ProductName="Citadel Music Player Lite";
   const string CurrentVersion="2.0.0";
-  // Folder name kept from earlier builds so existing website sign-ins and settings carry over.
-  static readonly string DataFolder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SillyRabbitGamesStudio","StillyRabbitStudiosMusicPlayerLite");
+  // Same data folder as the 1.1 release, so website sign-ins and settings carry over. Builds in
+  // between used the misspelled SillyRabbitGamesStudio\StillyRabbitStudiosMusicPlayerLite folder;
+  // keep using that one if it is the only one that exists.
+  static readonly string DataFolder=ResolveDataFolder();
+  static string ResolveDataFolder(){string root=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);string current=Path.Combine(root,"GameForgeCollective","CitadelMusicPlayerLite");string interim=Path.Combine(root,"SillyRabbitGamesStudio","StillyRabbitStudiosMusicPlayerLite");return !Directory.Exists(current)&&Directory.Exists(interim)?interim:current;}
   const string ReleaseApi="https://api.github.com/repos/Silly-Rabbit-Games-Studio/citadel-music-player/releases/latest";
   readonly WebView2 web=new WebView2(); readonly Panel side=new Panel(); readonly ComboBox services=new ComboBox(); readonly TextBox address=new TextBox(); readonly Label title=new Label(); readonly Label artist=new Label(); readonly ListBox playlist=new ListBox(); readonly TrackBar volume=new TrackBar(); readonly List<string> localFiles=new List<string>(); readonly FlowLayoutPanel buttonGrid=new FlowLayoutPanel(); readonly CheckBox gpuToggle=new CheckBox();
   int localIndex=-1; bool compact; bool serviceChangeEnabled; bool shuffle; bool repeat; readonly Random random=new Random();
