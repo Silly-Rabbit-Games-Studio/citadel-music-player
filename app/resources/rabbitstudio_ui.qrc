@@ -2,5 +2,6 @@
 <qresource prefix="/rabbitstudio">
     <file alias="icons/rabbit-studio.ico">icons/rabbit-studio.ico</file>
     <file alias="icons/rabbit-studio-music.ico">icons/rabbit-studio-music.ico</file>
+    <file alias="web/site-controls.js">web/site-controls.js</file>
 </qresource>
 </RCC>

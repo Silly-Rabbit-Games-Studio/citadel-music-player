@@ -1,5 +1,7 @@
 #include "rabbitstudio/ui/music_panel.hpp"
 
+#include "rabbitstudio/ui/web_surface.hpp"
+
 #include <algorithm>
 
 #include <QAudioDevice>
@@ -9,14 +11,23 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMediaDevices>
 #include <QMediaPlayer>
 #include <QPushButton>
 #include <QSettings>
 #include <QSlider>
+#include <QTabWidget>
+#include <QTimer>
 #include <QUrl>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QSplitter>
 #include <QVBoxLayout>
+#include <QVideoWidget>
 
 namespace rabbitstudio {
 namespace {
@@ -43,6 +54,26 @@ QPushButton* transport_button(const QString& text, const char* name, const QStri
 const QString kSystemDefault = QStringLiteral("System default");
 
 }  // namespace
+
+// Video area for local files: double-click toggles full screen, Esc leaves it.
+class VideoView final : public QVideoWidget {
+public:
+    using QVideoWidget::QVideoWidget;
+
+protected:
+    void mouseDoubleClickEvent(QMouseEvent* event) override {
+        setFullScreen(!isFullScreen());
+        event->accept();
+    }
+    void keyPressEvent(QKeyEvent* event) override {
+        if (event->key() == Qt::Key_Escape && isFullScreen()) {
+            setFullScreen(false);
+            event->accept();
+            return;
+        }
+        QVideoWidget::keyPressEvent(event);
+    }
+};
 
 MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     setObjectName("music-panel");
@@ -107,6 +138,12 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     audio_row->addWidget(outputs_, 1);
     layout->addLayout(audio_row);
 
+    // "My files" and "Websites" share the transport buttons above.
+    sources_ = new QTabWidget(this);
+    sources_->setObjectName("music-source-tabs");
+    auto* files_page = new QWidget(sources_);
+    auto* files_layout = new QVBoxLayout(files_page);
+    files_layout->setContentsMargins(0, 0, 0, 0);
     auto* list_row = new QHBoxLayout();
     auto* add = transport_button(tr("Add files..."), "music-add-button", tr("Add songs or videos from this PC"), this);
     auto* remove = transport_button(tr("Remove"), "music-remove-button", tr("Remove the selected track"), this);
@@ -115,11 +152,27 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     list_row->addWidget(remove);
     list_row->addWidget(clear);
     list_row->addStretch();
-    layout->addLayout(list_row);
+    files_layout->addLayout(list_row);
 
-    list_ = new QListWidget(this);
+    // Videos show above the playlist; songs leave the whole space to the list.
+    auto* files_split = new QSplitter(Qt::Vertical, files_page);
+    files_split->setObjectName("music-files-splitter");
+    video_ = new VideoView(files_split);
+    video_->setObjectName("music-video-widget");
+    video_->setMinimumHeight(80);
+    video_->setToolTip(tr("Double-click for full screen (Esc to leave)"));
+    video_->hide();
+    player_->setVideoOutput(video_);
+    list_ = new QListWidget(files_split);
     list_->setObjectName("music-track-list");
-    layout->addWidget(list_, 1);
+    files_split->addWidget(video_);
+    files_split->addWidget(list_);
+    files_split->setStretchFactor(0, 3);
+    files_split->setStretchFactor(1, 1);
+    files_layout->addWidget(files_split, 1);
+    sources_->addTab(files_page, tr("My files"));
+    sources_->addTab(create_web_page(), tr("Websites"));
+    layout->addWidget(sources_, 1);
 
     auto stored = settings();
     const int volume = stored.value(QStringLiteral("music/volume"), 80).toInt();
@@ -148,16 +201,45 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     connect(list_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
         play_index(list_->row(item));
     });
-    connect(play_, &QPushButton::clicked, this, [this] { toggle_play(); });
-    connect(stop_button, &QPushButton::clicked, this, [this] { stop(); });
-    connect(next, &QPushButton::clicked, this, [this] { next_track(); });
-    connect(previous, &QPushButton::clicked, this, [this] { previous_track(); });
-    connect(back, &QPushButton::clicked, this, [this] { player_->setPosition(std::max<qint64>(0, player_->position() - 10000)); });
-    connect(forward, &QPushButton::clicked, this, [this] { player_->setPosition(player_->position() + 10000); });
+    connect(play_, &QPushButton::clicked, this, [this] {
+        if (web_active()) {
+            web_->run_script(site_control_script(web_playing_ ? QStringLiteral("pause") : QStringLiteral("play")));
+            web_playing_ = !web_playing_;
+            play_->setText(web_playing_ ? tr("Pause") : tr("Play"));
+            return;
+        }
+        toggle_play();
+    });
+    connect(stop_button, &QPushButton::clicked, this, [this] {
+        if (web_active()) web_->run_script(site_control_script(QStringLiteral("pause")));
+        else stop();
+    });
+    connect(next, &QPushButton::clicked, this, [this] {
+        if (web_active()) web_->run_script(site_control_script(QStringLiteral("skip"), QStringLiteral("'next'")));
+        else next_track();
+    });
+    connect(previous, &QPushButton::clicked, this, [this] {
+        if (web_active()) web_->run_script(site_control_script(QStringLiteral("skip"), QStringLiteral("'previous'")));
+        else previous_track();
+    });
+    connect(back, &QPushButton::clicked, this, [this] {
+        if (web_active()) web_->run_script(site_control_script(QStringLiteral("seek"), QStringLiteral("-10")));
+        else player_->setPosition(std::max<qint64>(0, player_->position() - 10000));
+    });
+    connect(forward, &QPushButton::clicked, this, [this] {
+        if (web_active()) web_->run_script(site_control_script(QStringLiteral("seek"), QStringLiteral("10")));
+        else player_->setPosition(player_->position() + 10000);
+    });
     connect(shuffle_, &QPushButton::toggled, this, [this](bool on) { playlist_.set_shuffle(on); });
-    connect(repeat_, &QPushButton::clicked, this, [this] { cycle_repeat(); });
+    connect(repeat_, &QPushButton::clicked, this, [this] {
+        cycle_repeat();
+        web_->run_script(site_control_script(QStringLiteral("loop"),
+                                             playlist_.repeat_mode() == music::RepeatMode::Off ? QStringLiteral("false")
+                                                                                              : QStringLiteral("true")));
+    });
     connect(volume_, &QSlider::valueChanged, this, [this](int value) {
         audio_->setVolume(static_cast<float>(value) / 100.0f);
+        web_->run_script(site_control_script(QStringLiteral("volume"), QString::number(value / 100.0)));
         settings().setValue(QStringLiteral("music/volume"), value);
     });
     connect(outputs_, &QComboBox::activated, this, [this](int) {
@@ -183,6 +265,7 @@ MusicPanel::MusicPanel(QWidget* parent) : QWidget(parent) {
     connect(player_, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
         if (status == QMediaPlayer::EndOfMedia) next_track(true);
     });
+    connect(player_, &QMediaPlayer::hasVideoChanged, this, [this](bool video) { video_->setVisible(video); });
     connect(player_, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString& message) {
         now_playing_->setText(tr("Can't play this file: %1").arg(message));
     });
@@ -205,6 +288,103 @@ int MusicPanel::add_files(const QStringList& paths) {
 void MusicPanel::play_index(int index) {
     if (!playlist_.select(index)) return;
     load_current(true);
+}
+
+bool MusicPanel::web_active() const { return sources_->currentIndex() == 1; }
+
+void MusicPanel::open_website(const QString& typed) {
+    const QUrl url = normalize_web_address(typed);
+    if (!url.isValid() || url.isEmpty()) return;
+    player_->pause();  // one thing plays at a time
+    sources_->setCurrentIndex(1);
+    address_->setText(url.toString());
+    web_->navigate(url);
+    settings().setValue(QStringLiteral("music/lastWebsite"), url.toString());
+}
+
+QWidget* MusicPanel::create_web_page() {
+    auto* page = new QWidget(this);
+    auto* page_layout = new QVBoxLayout(page);
+    page_layout->setContentsMargins(0, 0, 0, 0);
+
+    auto* row = new QHBoxLayout();
+    auto* back = transport_button(QStringLiteral("<"), "web-back-button", tr("Back"), page);
+    auto* reload = transport_button(QStringLiteral("Reload"), "web-reload-button", tr("Reload the page"), page);
+    sites_ = new QComboBox(page);
+    sites_->setObjectName("web-sites-combo");
+    sites_->setToolTip(tr("Music and video websites"));
+    sites_->setMinimumContentsLength(6);
+    sites_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    sites_->addItem(tr("Sites..."), QString());
+    const std::pair<const char*, const char*> sites[] = {
+        {"YouTube Music", "https://music.youtube.com"},  {"YouTube", "https://www.youtube.com"},
+        {"Spotify", "https://open.spotify.com"},         {"SoundCloud", "https://soundcloud.com"},
+        {"Apple Music", "https://music.apple.com"},      {"TIDAL", "https://listen.tidal.com"},
+        {"Bandcamp", "https://bandcamp.com"},            {"Mixcloud", "https://www.mixcloud.com"},
+        {"Twitch", "https://www.twitch.tv"},             {"Kick", "https://kick.com"},
+        {"Netflix", "https://www.netflix.com"},          {"Disney+", "https://www.disneyplus.com"},
+        {"Max (HBO)", "https://www.max.com"},            {"Hulu", "https://www.hulu.com"},
+        {"Prime Video", "https://www.primevideo.com"},   {"Peacock", "https://www.peacocktv.com"},
+        {"Paramount+", "https://www.paramountplus.com"}, {"ESPN+", "https://plus.espn.com"},
+        {"Crunchyroll", "https://www.crunchyroll.com"},
+    };
+    for (const auto& [name, url] : sites) sites_->addItem(QString::fromUtf8(name), QString::fromUtf8(url));
+    address_ = new QLineEdit(page);
+    address_->setObjectName("web-address-edit");
+    address_->setPlaceholderText(tr("Web address, or words to search YouTube"));
+    address_->setMinimumWidth(60);
+    auto* go = transport_button(tr("Go"), "web-go-button", tr("Open"), page);
+    row->addWidget(back);
+    row->addWidget(reload);
+    row->addWidget(sites_);
+    row->addWidget(address_, 1);
+    row->addWidget(go);
+    page_layout->addLayout(row);
+
+    web_ = WebSurface::create(page);
+    web_->setObjectName("web-surface");
+    page_layout->addWidget(web_, 1);
+
+    connect(back, &QPushButton::clicked, this, [this] { web_->go_back(); });
+    connect(reload, &QPushButton::clicked, this, [this] { web_->reload(); });
+    connect(go, &QPushButton::clicked, this, [this] { open_website(address_->text()); });
+    connect(address_, &QLineEdit::returnPressed, this, [this] { open_website(address_->text()); });
+    connect(sites_, &QComboBox::activated, this, [this](int index) {
+        const QString url = sites_->itemData(index).toString();
+        if (!url.isEmpty()) open_website(url);
+        sites_->setCurrentIndex(0);
+    });
+    web_->on_url_changed = [this](const QUrl& url) { address_->setText(url.toString()); };
+    web_->on_problem = [this](const QString& message) { now_playing_->setText(message); };
+
+    // Keep "now playing" and the Play/Pause button in step with the website.
+    web_timer_ = new QTimer(this);
+    web_timer_->setInterval(1500);
+    connect(web_timer_, &QTimer::timeout, this, [this] {
+        if (!web_active() || !web_->available()) return;
+        web_->run_script(site_control_script(QStringLiteral("nowPlaying")), [this](const QString& json) {
+            const QJsonObject info = QJsonDocument::fromJson(json.toUtf8()).object();
+            if (info.isEmpty()) return;
+            const QString title = info.value(QStringLiteral("title")).toString();
+            const QString artist = info.value(QStringLiteral("artist")).toString();
+            now_playing_->setText(artist.isEmpty() ? title : title + QStringLiteral(" - ") + artist);
+            web_playing_ = info.value(QStringLiteral("playing")).toBool();
+            play_->setText(web_playing_ ? tr("Pause") : tr("Play"));
+        });
+    });
+    web_timer_->start();
+
+    // Opening the Websites tab the first time loads the last site (YouTube to start with).
+    connect(sources_, &QTabWidget::currentChanged, this, [this](int index) {
+        if (index == 1 && web_->url().isEmpty()) {
+            open_website(settings().value(QStringLiteral("music/lastWebsite"), QStringLiteral("https://music.youtube.com")).toString());
+        }
+        if (index == 0) {
+            refresh_now_playing();
+            play_->setText(player_->playbackState() == QMediaPlayer::PlayingState ? tr("Pause") : tr("Play"));
+        }
+    });
+    return page;
 }
 
 void MusicPanel::toggle_play() {
@@ -298,7 +478,11 @@ void MusicPanel::load_current(bool autoplay) {
         player_->setSource(QUrl());
     } else {
         player_->setSource(QUrl::fromLocalFile(QString::fromStdString(track->path)));
-        if (autoplay) player_->play();
+        if (autoplay) {
+            if (web_ != nullptr) web_->run_script(site_control_script(QStringLiteral("pause")));
+            web_playing_ = false;
+            player_->play();
+        }
     }
     refresh_list();
     refresh_now_playing();

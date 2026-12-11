@@ -7,6 +7,9 @@
 
 class QAudioOutput;
 class QComboBox;
+class QLineEdit;
+class QTabWidget;
+class QTimer;
 class QLabel;
 class QListWidget;
 class QMediaDevices;
@@ -15,6 +18,9 @@ class QPushButton;
 class QSlider;
 
 namespace rabbitstudio {
+
+class WebSurface;
+class VideoView;
 
 // The Music tab: local playlist with Winamp-style transport controls, a volume
 // slider and an output-device picker (so music can go to a virtual cable for
@@ -31,6 +37,9 @@ public:
     void next_track(bool ended = false);
     void previous_track();
     void set_output_device(const QString& description);
+    // Opens a website (or a YouTube search for plain words) in the Websites tab.
+    void open_website(const QString& typed);
+    bool web_active() const;
 
     const music::Playlist& playlist() const noexcept { return playlist_; }
     QMediaPlayer* player() const noexcept { return player_; }
@@ -42,6 +51,7 @@ private:
     void refresh_now_playing();
     void load_current(bool autoplay);
     void cycle_repeat();
+    QWidget* create_web_page();
 
     music::Playlist playlist_;
     QMediaPlayer* player_ = nullptr;
@@ -57,6 +67,13 @@ private:
     QPushButton* shuffle_ = nullptr;
     QPushButton* repeat_ = nullptr;
     QString last_folder_;
+    QTabWidget* sources_ = nullptr;
+    WebSurface* web_ = nullptr;
+    VideoView* video_ = nullptr;
+    QComboBox* sites_ = nullptr;
+    QLineEdit* address_ = nullptr;
+    QTimer* web_timer_ = nullptr;
+    bool web_playing_ = false;
 };
 
 }  // namespace rabbitstudio

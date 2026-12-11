@@ -14,7 +14,7 @@ include(cmake/RabbitWarnings.cmake)
 # Find FFmpeg before Qt: Qt Multimedia puts its own FindFFmpeg.cmake on the module
 # path, which on Windows shadows vcpkg's FindFFMPEG and yields bare library names.
 find_package(FFMPEG QUIET)
-find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network Multimedia)
+find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network Multimedia MultimediaWidgets)
 
 function(rabbitstudio_deploy_qt_platform_plugins target)
     if(NOT WIN32)
@@ -169,9 +169,32 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/hotkey_panel.cpp
     src/ui/src/diagnostics_panel.cpp
     src/ui/src/music_panel.cpp
+    src/ui/src/web_surface.cpp
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
-target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio rabbitstudio_music Qt6::Widgets Qt6::Network Qt6::Multimedia)
+if(WIN32)
+    # Microsoft Edge WebView2 SDK (headers + static loader) from NuGet, for the Websites tab.
+    set(RABBITSTUDIO_WEBVIEW2_VERSION "1.0.4370.26")
+    set(webview2_dir "${CMAKE_BINARY_DIR}/_deps/webview2-${RABBITSTUDIO_WEBVIEW2_VERSION}")
+    if(NOT EXISTS "${webview2_dir}/build/native/include/WebView2.h")
+        file(DOWNLOAD
+            "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/${RABBITSTUDIO_WEBVIEW2_VERSION}"
+            "${CMAKE_BINARY_DIR}/_deps/webview2.nupkg"
+            EXPECTED_HASH SHA512=eb2faf9a00433ffd5879266242df494528f7c397df7622ffbaefd2c08437852832bea727446ba784ebf01861b958eac3a75e741ba30ff098d11bc02d5b9159e7
+            TLS_VERIFY ON)
+        file(ARCHIVE_EXTRACT INPUT "${CMAKE_BINARY_DIR}/_deps/webview2.nupkg" DESTINATION "${webview2_dir}")
+    endif()
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(webview2_arch x64)
+    else()
+        set(webview2_arch x86)
+    endif()
+    target_sources(rabbitstudio_ui PRIVATE src/ui/src/web_surface_win.cpp)
+    target_include_directories(rabbitstudio_ui PRIVATE "${webview2_dir}/build/native/include")
+    target_link_libraries(rabbitstudio_ui PRIVATE
+        "${webview2_dir}/build/native/${webview2_arch}/WebView2LoaderStatic.lib" version ole32 oleaut32 shlwapi advapi32 user32)
+endif()
+target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio rabbitstudio_music Qt6::Widgets Qt6::Network Qt6::Multimedia Qt6::MultimediaWidgets)
 target_compile_definitions(rabbitstudio_ui PRIVATE
     "RABBITSTUDIO_APP_VERSION=\"${PROJECT_VERSION}\"")
 rabbitstudio_enable_warnings(rabbitstudio_ui)
