@@ -59,15 +59,19 @@ Result<std::vector<AudioDeviceInfo>> discover_native_audio_devices() {
 #if !defined(_WIN32)
     return std::vector<AudioDeviceInfo>{};
 #else
-    const auto initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    const bool owns_com = SUCCEEDED(initialized);
-    if (FAILED(initialized) && initialized != RPC_E_CHANGED_MODE) {
+    // COM must outlive every COM object below, so it is released last (declared first).
+    struct ComScope {
+        HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        ~ComScope() {
+            if (SUCCEEDED(result)) CoUninitialize();
+        }
+    } com;
+    if (FAILED(com.result) && com.result != RPC_E_CHANGED_MODE) {
         return Error{ErrorCode::Internal, "Unable to initialize audio device discovery"};
     }
     Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
     if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
                                 IID_PPV_ARGS(&enumerator)))) {
-        if (owns_com) CoUninitialize();
         return Error{ErrorCode::Internal, "Unable to create the Windows audio device enumerator"};
     }
 
@@ -98,7 +102,6 @@ Result<std::vector<AudioDeviceInfo>> discover_native_audio_devices() {
                                wide_id == (output ? default_output : default_input)});
         }
     }
-    if (owns_com) CoUninitialize();
     return devices;
 #endif
 }
