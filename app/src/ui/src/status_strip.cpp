@@ -12,7 +12,11 @@ QWidget* create_status_strip(StudioController&, QWidget* parent) {
     auto* title = new QLabel("Status", panel);
     title->setObjectName("status-panel-label");
     layout->addWidget(title);
-    layout->addWidget(new QLabel("CPU: waiting for capture    RAM: waiting for capture", panel));
+    auto* usage = new QLabel("CPU: waiting for capture    RAM: waiting for capture", panel);
+    // Long status text must not stop the window shrinking to a compact player.
+    usage->setSizePolicy(QSizePolicy::Ignored, usage->sizePolicy().verticalPolicy());
+    usage->setMinimumWidth(40);
+    layout->addWidget(usage);
     return panel;
 }
 
