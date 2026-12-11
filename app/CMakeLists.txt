@@ -11,8 +11,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTORCC ON)
 
 include(cmake/RabbitWarnings.cmake)
-find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network Multimedia)
+# Find FFmpeg before Qt: Qt Multimedia puts its own FindFFmpeg.cmake on the module
+# path, which on Windows shadows vcpkg's FindFFMPEG and yields bare library names.
 find_package(FFMPEG QUIET)
+find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network Multimedia)
 
 function(rabbitstudio_deploy_qt_platform_plugins target)
     if(NOT WIN32)

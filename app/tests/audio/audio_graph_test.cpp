@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 #include "rabbitstudio/audio/audio_graph.hpp"
 #include "rabbitstudio/audio/device_discovery.hpp"
 #include "rabbitstudio/audio/wasapi_capture.hpp"
@@ -162,6 +164,17 @@ TEST(WasapiCaptureTest, OpensTheDefaultDesktopAudioEndpoint) {
 #if !defined(_WIN32)
     GTEST_SKIP() << "WASAPI is Windows-only";
 #else
+    const auto devices = discover_native_audio_devices();
+    ASSERT_TRUE(devices.has_value());
+    if (std::none_of(devices.value().begin(), devices.value().end(), [](const auto& device) {
+            return device.kind == AudioDeviceKind::Output && device.is_default;
+        })) {
+        // Opening must still fail cleanly, not crash, when there is nothing to open.
+        WindowsWasapiCapture capture;
+        EXPECT_FALSE(capture.open_default(AudioDeviceKind::Output).has_value());
+        EXPECT_FALSE(capture.active());
+        GTEST_SKIP() << "No active default output device";
+    }
     WindowsWasapiCapture capture;
     const auto opened = capture.open_default(AudioDeviceKind::Output);
     ASSERT_TRUE(opened.has_value()) << opened.error().message;

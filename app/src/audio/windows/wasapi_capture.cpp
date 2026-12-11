@@ -99,6 +99,10 @@ Result<void> WindowsWasapiCapture::open_device(AudioDeviceKind kind, std::string
     }
     if (SUCCEEDED(result)) result = impl_->client->GetService(IID_PPV_ARGS(&impl_->capture));
     if (SUCCEEDED(result)) result = impl_->client->Start();
+    // Release these before close(): close() may CoUninitialize, and releasing COM
+    // objects after that crashes (seen when there is no default audio device).
+    device.Reset();
+    enumerator.Reset();
     if (FAILED(result)) {
         (void)close();
         return Error{ErrorCode::Io, "Unable to start the selected Windows audio device"};

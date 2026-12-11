@@ -95,7 +95,8 @@ TEST(ProjectUiSmoke, MusicTabComesFirstWithPlayerControls) {
     EXPECT_EQ(tabs->currentIndex(), 0);
     EXPECT_NE(window.findChild<QSplitter*>("main-content-splitter"), nullptr);
 
-    auto* music = window.findChild<MusicPanel*>("music-panel");
+    // MusicPanel has no Q_OBJECT, so look it up as a QWidget.
+    auto* music = dynamic_cast<MusicPanel*>(window.findChild<QWidget*>("music-panel"));
     ASSERT_NE(music, nullptr);
     for (const char* name : {"music-play-button", "music-next-button", "music-previous-button", "music-stop-button",
                              "music-shuffle-button", "music-repeat-button", "music-add-button"}) {
