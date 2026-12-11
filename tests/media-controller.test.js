@@ -28,3 +28,13 @@ test('shuffle changes item', () => {
   p.setShuffle(true);
   assert.notEqual(p.next().id, 'a');
 });
+
+test('adding the same file again does not duplicate it or move the current track', () => {
+  const p = createMediaController();
+  p.add(tracks);
+  p.next();
+  p.add([tracks[0], { id: 'd', name: 'D.mp3', url: 'file:///D.mp3', kind: 'audio' }]);
+  const s = p.snapshot();
+  assert.equal(s.queue.length, 4);
+  assert.equal(s.current.id, 'b');
+});

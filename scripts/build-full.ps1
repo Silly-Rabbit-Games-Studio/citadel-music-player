@@ -9,13 +9,10 @@ try {
   node --check full/src/renderer/player.js
   Push-Location full
   try {
-    $localBuilder=Join-Path (Get-Location) 'node_modules\.bin\electron-builder.cmd'
-    $knownBuilder='C:\Users\Sarah\Documents\Codex\2026-07-31\referenced-chatgpt-conversation-this-is-untrusted\repo\node_modules\.bin\electron-builder.cmd'
-    if(Test-Path $knownBuilder){$builder=$knownBuilder}elseif(Test-Path $localBuilder){$builder=$localBuilder}else{
-      if(Test-Path package-lock.json){npm ci}else{npm install}
-      if($LASTEXITCODE -ne 0){throw 'Dependency installation failed'}
-      $builder=$localBuilder
-    }
+    # Always build with this project's own pinned Electron/electron-builder (package-lock.json).
+    if(Test-Path package-lock.json){npm ci}else{npm install}
+    if($LASTEXITCODE -ne 0){throw 'Dependency installation failed'}
+    $builder=Join-Path (Get-Location) 'node_modules\.bin\electron-builder.cmd'
     & $builder --win nsis --x64
     if($LASTEXITCODE -ne 0){throw 'Electron build failed'}
   } finally { Pop-Location }

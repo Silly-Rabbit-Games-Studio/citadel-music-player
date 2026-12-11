@@ -6,6 +6,18 @@ const $ = (s) => document.querySelector(s),
   spectrum = $('#spectrum'),
   bars = [...spectrum.children];
 const controller = CitadelMedia.createMediaController();
+// One spectrum per media element: the Web Audio API only lets an element be wired
+// into an AudioContext once, and closing that context silences the element. Creating
+// a new spectrum for every track made every local track after the first play silently.
+const visualizers = new Map();
+function visualizerFor(element) {
+  if (!visualizers.has(element)) {
+    const v = CitadelVisualizer.createSpectrum({ audioElement: element, barElements: bars });
+    v.setEnabled(vizEnabled);
+    visualizers.set(element, v);
+  }
+  return visualizers.get(element);
+}
 let active = audio,
   visualizer = null,
   repeat = 'off',
@@ -33,17 +45,22 @@ async function playItem(item) {
   if (!item) return;
   audio.pause();
   video.pause();
+  visualizer?.stop();
   active = item.kind === 'video' ? video : audio;
   audio.hidden = active !== audio;
   video.hidden = active !== video;
   active.src = item.url;
   setMeta(item);
-  visualizer?.destroy();
-  visualizer = CitadelVisualizer.createSpectrum({ audioElement: active, barElements: bars });
-  visualizer.setEnabled(vizEnabled);
-  await active.play();
-  visualizer.start();
   markActive();
+  visualizer = visualizerFor(active);
+  // Don't play the website and a local file over each other.
+  citadel.control('pause');
+  try {
+    await active.play();
+    visualizer.start();
+  } catch (error) {
+    if (error?.name !== 'AbortError') $('#artist').textContent = 'Could not play this file';
+  }
 }
 function markActive() {
   const i = controller.snapshot().index;
@@ -51,6 +68,9 @@ function markActive() {
 }
 async function toggleList() {
   local.classList.toggle('open');
+  // The website's idle/pulse styles would otherwise hide the real local spectrum.
+  if (isLocal()) spectrum.classList.remove('idle', 'fallback');
+  else visualizer?.stop();
   await citadel.control('local-mode', isLocal());
 }
 async function seek(n) {
@@ -59,7 +79,9 @@ async function seek(n) {
   else citadel.control('seek', n);
 }
 $('#play').onclick = () =>
-  isLocal() ? active.play().then(() => visualizer?.start()) : citadel.control('play');
+  isLocal()
+    ? active.src && active.play().then(() => visualizer?.start(), () => {})
+    : citadel.control('play');
 $('#pause').onclick = () => {
   if (isLocal()) {
     active.pause();
@@ -94,11 +116,15 @@ $('#boss').onclick = async (e) =>
 $('#viz').onclick = (e) => {
   vizEnabled = !vizEnabled;
   localStorage.setItem('visualizer', vizEnabled ? 'on' : 'off');
-  visualizer?.setEnabled(vizEnabled);
+  visualizers.forEach((v) => v.setEnabled(vizEnabled));
+  if (vizEnabled && isLocal() && !active.paused) visualizer?.start();
   e.target.textContent = vizEnabled ? 'VISUALIZER ON' : 'VISUALIZER OFF';
 };
 $('#licenses').onclick = () => citadel.openLicenses();
 $('#go').onclick = () => navigate($('#siteUrl').value);
+$('#siteUrl').onkeydown = (e) => {
+  if (e.key === 'Enter') navigate(e.target.value);
+};
 $('#services').onchange = (e) => {
   if (e.target.value) {
     $('#siteUrl').value = e.target.value;
@@ -110,15 +136,22 @@ $('#volume').oninput = (e) => {
   citadel.control('volume', +e.target.value);
 };
 async function navigate(value) {
-  if (!/^https:\/\//i.test(value)) value = 'https://' + value;
+  value = value.trim();
+  if (!value) return;
+  if (!/^https:\/\//i.test(value)) value = 'https://' + value.replace(/^http:\/\//i, '');
+  if (isLocal()) await toggleList();
   const result = await citadel.navigate(value);
   if (!result.ok) alert(result.error);
 }
 $('#addMedia').onclick = async () => {
   const items = await citadel.chooseLocal();
+  if (!items.length) return;
+  const wasEmpty = controller.snapshot().queue.length === 0;
   controller.add(items);
   rebuild();
-  if (items.length) await playItem(controller.current());
+  markActive();
+  // Only start playing on the first add; adding more songs must not restart the current one.
+  if (wasEmpty || !active.src) await playItem(controller.current());
 };
 for (const m of [audio, video]) {
   m.onended = () => playItem(controller.next({ ended: true }));
@@ -126,8 +159,8 @@ for (const m of [audio, video]) {
     $('#artist').textContent = 'Unsupported file or codec';
     visualizer?.stop();
   };
-  m.onpause = () => visualizer?.stop();
-  m.onplay = () => visualizer?.start();
+  m.onpause = () => visualizers.get(m)?.stop();
+  m.onplay = () => visualizers.get(m)?.start();
 }
 citadel.onTrack((meta) => {
   if (!isLocal()) {

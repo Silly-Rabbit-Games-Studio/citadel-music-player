@@ -130,7 +130,8 @@
       .local {
         display: none;
         position: fixed;
-        inset: 0;
+        /* Sit where the website normally is, so the control deck stays usable. */
+        inset: 0 320px 0 0;
         z-index: 4;
         padding: 14px;
         background: #0b101a;
@@ -192,6 +193,9 @@
       body.mini #licenses,
       body.mini #viz {
         display: none;
+      }
+      body.mini .local {
+        inset: 0 0 92px 0;
       }
       body.mini .controls {
         grid-template-columns: repeat(7, 1fr);
