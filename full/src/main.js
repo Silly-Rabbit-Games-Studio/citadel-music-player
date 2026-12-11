@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-const PRODUCT = 'Citadel Music Player';
+const PRODUCT = 'Silly Rabbit Music Player';
 const PUBLISHER = 'GameForge Collective Studios';
 const SITE_PARTITION = 'persist:gameforge-citadel-music';
 const DECK_WIDTH = 320; // matches .deck width in music.html
@@ -28,6 +28,14 @@ let miniMode = false;
 let outputLabel = ''; // name of the chosen audio output device ('' = system default)
 
 app.setName(PRODUCT);
+// Keep settings and website sign-ins from builds released under the old name.
+{
+  const appData = app.getPath('appData');
+  const legacy = ['Citadel Music Player', 'citadel-music-player']
+    .map((name) => path.join(appData, name))
+    .find((dir) => fs.existsSync(dir));
+  app.setPath('userData', legacy || path.join(appData, PRODUCT));
+}
 app.commandLine.appendSwitch('process-per-site');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // Play audio from the app's own process instead of a separate audio-service process, so

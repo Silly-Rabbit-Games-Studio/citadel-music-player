@@ -1,6 +1,8 @@
-# Citadel Music Player
+# Silly Rabbit Music Player
 
-Citadel Music Player is a downloadable music and media player from **GameForge Collective Studios**. The main edition combines a local audio/video library with secure website navigation. Citadel Music Player Lite uses Windows WebView2 for lower memory and download size.
+_Formerly CTC Player and Citadel Music Player. Settings and website sign-ins from Citadel Music Player builds carry over._
+
+Silly Rabbit Music Player is a downloadable music and media player from **GameForge Collective Studios**. The main edition combines a local audio/video library with secure website navigation. Silly Rabbit Music Player Lite uses Windows WebView2 for lower memory and download size.
 
 ## Features
 

@@ -12,7 +12,7 @@ test('both editions use approved identity', () => {
   ]
     .map(read)
     .join('\n');
-  assert.match(files, /Citadel Music Player/);
+  assert.match(files, /Silly Rabbit Music Player/);
   assert.match(files, /GameForge Collective Studios/);
   assert.doesNotMatch(files, /Northern Realms Studios/i);
   assert.doesNotMatch(files, /Citadel of Tainted Conquerors Studios/i);

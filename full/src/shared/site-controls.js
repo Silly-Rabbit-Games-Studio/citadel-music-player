@@ -1,4 +1,4 @@
-// Controls for music/video websites, shared by Citadel Music Player and the Lite edition.
+// Controls for music/video websites, shared by Silly Rabbit Music Player and the Lite edition.
 // Both editions inject this file into the website page, then call window.__citadelSite.
 // Keep it plain browser JavaScript with no dependencies.
 (function () {
