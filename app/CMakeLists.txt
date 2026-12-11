@@ -11,7 +11,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTORCC ON)
 
 include(cmake/RabbitWarnings.cmake)
-find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network)
+find_package(Qt6 CONFIG REQUIRED COMPONENTS Widgets Network Multimedia)
 find_package(FFMPEG QUIET)
 
 function(rabbitstudio_deploy_qt_platform_plugins target)
@@ -20,6 +20,7 @@ function(rabbitstudio_deploy_qt_platform_plugins target)
     endif()
     set(plugin_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/platforms")
     set(imageformat_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/imageformats")
+    set(multimedia_root "$<TARGET_FILE_DIR:Qt6::Core>/../Qt6/plugins/multimedia")
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/platforms"
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/imageformats"
@@ -32,6 +33,9 @@ function(rabbitstudio_deploy_qt_platform_plugins target)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${imageformat_root}/qico.dll"
             "$<TARGET_FILE_DIR:${target}>/imageformats/qico.dll"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${multimedia_root}"
+            "$<TARGET_FILE_DIR:${target}>/multimedia"
         VERBATIM
     )
 endfunction()
@@ -144,6 +148,12 @@ if(WIN32)
 endif()
 rabbitstudio_enable_warnings(rabbitstudio_output)
 
+add_library(rabbitstudio_music STATIC
+    src/music/src/playlist.cpp
+)
+target_include_directories(rabbitstudio_music PUBLIC src/music/include)
+rabbitstudio_enable_warnings(rabbitstudio_music)
+
 add_library(rabbitstudio_ui STATIC
     src/ui/src/studio_controller.cpp
     src/ui/src/studio_window.cpp
@@ -156,9 +166,10 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/profile_panel.cpp
     src/ui/src/hotkey_panel.cpp
     src/ui/src/diagnostics_panel.cpp
+    src/ui/src/music_panel.cpp
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
-target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio Qt6::Widgets Qt6::Network)
+target_link_libraries(rabbitstudio_ui PUBLIC rabbitstudio_core rabbitstudio_project rabbitstudio_output rabbitstudio_audio rabbitstudio_music Qt6::Widgets Qt6::Network Qt6::Multimedia)
 target_compile_definitions(rabbitstudio_ui PRIVATE
     "RABBITSTUDIO_APP_VERSION=\"${PROJECT_VERSION}\"")
 rabbitstudio_enable_warnings(rabbitstudio_ui)
@@ -358,6 +369,13 @@ if(RABBITSTUDIO_BUILD_TESTS)
     target_include_directories(rabbitstudio_audio_tests PRIVATE src/audio/include)
     rabbitstudio_enable_warnings(rabbitstudio_audio_tests)
     gtest_discover_tests(rabbitstudio_audio_tests)
+
+    add_executable(rabbitstudio_music_tests
+        tests/music/playlist_test.cpp
+    )
+    target_link_libraries(rabbitstudio_music_tests PRIVATE rabbitstudio_music GTest::gtest_main)
+    rabbitstudio_enable_warnings(rabbitstudio_music_tests)
+    gtest_discover_tests(rabbitstudio_music_tests)
 
     add_executable(rabbitstudio_output_tests
         tests/output/encoder_test.cpp

@@ -1,4 +1,5 @@
 #include "rabbitstudio/ui/studio_window.hpp"
+#include "rabbitstudio/ui/music_panel.hpp"
 
 #include <filesystem>
 
@@ -650,7 +651,19 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     auto* transition_panel = create_transition_panel(central);
     auto* diagnostics_panel = create_diagnostics_panel(central);
 
-    auto* body = new QSplitter(Qt::Horizontal, central);
+    // Music is the first tab; the recording/streaming studio is the second.
+    auto* main_tabs = new QTabWidget(central);
+    main_tabs->setObjectName("main-tabs");
+    auto* music_panel = new MusicPanel(main_tabs);
+    main_tabs->addTab(music_panel, tr("Music"));
+    auto* studio_page = new QWidget(main_tabs);
+    studio_page->setObjectName("studio-page");
+    auto* studio_layout = new QVBoxLayout(studio_page);
+    studio_layout->setContentsMargins(0, 0, 0, 0);
+    main_tabs->addTab(studio_page, tr("Studio"));
+    root->addWidget(main_tabs, 1);
+
+    auto* body = new QSplitter(Qt::Horizontal, studio_page);
     body->setObjectName("main-content-splitter");
     body->setChildrenCollapsible(false);
 
@@ -673,9 +686,9 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     body->setStretchFactor(0, 1);
     body->setStretchFactor(1, 4);
     body->setStretchFactor(2, 2);
-    root->addWidget(body, 1);
+    studio_layout->addWidget(body, 1);
 
-    auto* bottom = new QSplitter(Qt::Horizontal, central);
+    auto* bottom = new QSplitter(Qt::Horizontal, studio_page);
     bottom->setObjectName("bottom-dock-splitter");
     bottom->setChildrenCollapsible(false);
     bottom->addWidget(audio_panel);
@@ -684,7 +697,7 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     bottom->setStretchFactor(0, 3);
     bottom->setStretchFactor(1, 2);
     bottom->setStretchFactor(2, 2);
-    root->addWidget(bottom);
+    studio_layout->addWidget(bottom);
     auto* status_panel = create_status_strip(controller_, central);
     status_label_ = status_panel->findChild<QLabel*>("status-panel-label");
     root->addWidget(status_panel);

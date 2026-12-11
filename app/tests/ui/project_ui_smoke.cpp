@@ -22,6 +22,9 @@
 
 #include "rabbitstudio/ui/studio_controller.hpp"
 #include "rabbitstudio/ui/studio_window.hpp"
+#include "rabbitstudio/ui/music_panel.hpp"
+
+#include <QTemporaryDir>
 
 // Q_INIT_RESOURCE must be used outside any namespace.
 static void init_test_resources() { Q_INIT_RESOURCE(rabbitstudio_ui); }
@@ -35,6 +38,12 @@ static bool native_ui_tests() {
 
 static void use_default_test_platform() {
     qputenv("QT_QPA_PLATFORM", native_ui_tests() ? QByteArrayLiteral("windows") : QByteArrayLiteral("offscreen"));
+    // Qt problems go to the test log, never to a message box.
+    qputenv("QT_FORCE_STDERR_LOGGING", QByteArrayLiteral("1"));
+#if defined(Q_OS_LINUX)
+    // Build machines often lack GStreamer plugins; Qt's FFmpeg backend always works.
+    if (qEnvironmentVariableIsEmpty("QT_MEDIA_BACKEND")) qputenv("QT_MEDIA_BACKEND", QByteArrayLiteral("ffmpeg"));
+#endif
 }
 
 namespace rabbitstudio {
@@ -64,6 +73,64 @@ TEST(ProjectUiSmoke, WindowExposesTheFiveStudioAreas) {
     EXPECT_NE(window.findChild<QLabel*>("source-panel-label"), nullptr);
     EXPECT_NE(window.findChild<QLabel*>("audio-panel-label"), nullptr);
     EXPECT_NE(window.findChild<QLabel*>("status-panel-label"), nullptr);
+}
+
+TEST(ProjectUiSmoke, MusicTabComesFirstWithPlayerControls) {
+    use_default_test_platform();
+    int argc = 1;
+    char application_name[] = "rabbitstudio_ui_tests";
+    char* argv[] = {application_name, nullptr};
+    QApplication application(argc, argv);
+    init_test_resources();
+    QSettings(QStringLiteral("Silly Rabbit Games Studio"), QStringLiteral("Silly Rabbit Music Player")).clear();
+    StudioController controller;
+    ASSERT_TRUE(controller.new_project().has_value());
+    StudioWindow window(controller);
+
+    const auto* tabs = window.findChild<QTabWidget*>("main-tabs");
+    ASSERT_NE(tabs, nullptr);
+    ASSERT_EQ(tabs->count(), 2);
+    EXPECT_EQ(tabs->tabText(0), QStringLiteral("Music"));
+    EXPECT_EQ(tabs->tabText(1), QStringLiteral("Studio"));
+    EXPECT_EQ(tabs->currentIndex(), 0);
+    EXPECT_NE(window.findChild<QSplitter*>("main-content-splitter"), nullptr);
+
+    auto* music = window.findChild<MusicPanel*>("music-panel");
+    ASSERT_NE(music, nullptr);
+    for (const char* name : {"music-play-button", "music-next-button", "music-previous-button", "music-stop-button",
+                             "music-shuffle-button", "music-repeat-button", "music-add-button"}) {
+        EXPECT_NE(music->findChild<QPushButton*>(name), nullptr) << name;
+    }
+    EXPECT_NE(music->findChild<QSlider*>("music-volume-slider"), nullptr);
+    EXPECT_NE(music->findChild<QSlider*>("music-seek-slider"), nullptr);
+    const auto* outputs = music->findChild<QComboBox*>("music-output-combo");
+    ASSERT_NE(outputs, nullptr);
+    EXPECT_EQ(outputs->itemText(0), QStringLiteral("System default"));
+
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString first = dir.filePath(QStringLiteral("First Song.mp3"));
+    const QString second = dir.filePath(QStringLiteral("Second Song.mp3"));
+    EXPECT_EQ(music->add_files({first, second, first}), 2);
+    const auto* list = music->findChild<QListWidget*>("music-track-list");
+    ASSERT_NE(list, nullptr);
+    ASSERT_EQ(list->count(), 2);
+    EXPECT_EQ(list->item(0)->text(), QStringLiteral("1. First Song"));
+    EXPECT_EQ(music->findChild<QLabel*>("music-now-playing")->text(), QStringLiteral("First Song"));
+
+    // Clicking Next loads the second track without disturbing the queue.
+    music->findChild<QPushButton*>("music-next-button")->click();
+    EXPECT_EQ(music->playlist().index(), 1);
+    EXPECT_EQ(music->findChild<QLabel*>("music-now-playing")->text(), QStringLiteral("Second Song"));
+
+    // Repeat cycles off -> all -> one -> off.
+    auto* repeat = music->findChild<QPushButton*>("music-repeat-button");
+    repeat->click();
+    EXPECT_EQ(repeat->text(), QStringLiteral("Repeat: all"));
+    repeat->click();
+    EXPECT_EQ(repeat->text(), QStringLiteral("Repeat: one"));
+    repeat->click();
+    EXPECT_EQ(repeat->text(), QStringLiteral("Repeat: off"));
 }
 
 TEST(ProjectUiSmoke, SceneAndMixerPanelsExposeEditableControls) {
