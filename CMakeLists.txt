@@ -27,6 +27,9 @@ function(rabbitstudio_deploy_qt_platform_plugins target)
             "$<IF:$<CONFIG:Debug>,${plugin_root}/qwindowsd.dll,${plugin_root}/qwindows.dll>"
             "$<TARGET_FILE_DIR:${target}>/platforms/$<IF:$<CONFIG:Debug>,qwindowsd.dll,qwindows.dll>"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<IF:$<CONFIG:Debug>,${plugin_root}/qoffscreend.dll,${plugin_root}/qoffscreen.dll>"
+            "$<TARGET_FILE_DIR:${target}>/platforms/$<IF:$<CONFIG:Debug>,qoffscreend.dll,qoffscreen.dll>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${imageformat_root}/qico.dll"
             "$<TARGET_FILE_DIR:${target}>/imageformats/qico.dll"
         VERBATIM
