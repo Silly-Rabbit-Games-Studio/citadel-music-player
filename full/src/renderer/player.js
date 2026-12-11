@@ -69,8 +69,10 @@ function markActive() {
 async function toggleList() {
   local.classList.toggle('open');
   // The website's idle/pulse styles would otherwise hide the real local spectrum.
-  if (isLocal()) spectrum.classList.remove('idle', 'fallback');
-  else visualizer?.stop();
+  if (isLocal()) {
+    spectrum.classList.remove('idle', 'fallback');
+    if (!active.paused) visualizer?.start();
+  } else visualizer?.stop();
   await citadel.control('local-mode', isLocal());
 }
 async function seek(n) {
