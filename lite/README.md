@@ -1,8 +1,8 @@
-# Citadel Music Player Lite
+# Silly Rabbit Music Player Lite
 
 Windows Lite edition using the installed Microsoft Edge WebView2 runtime instead of Electron. The major 2.0 update adds local music, playlist selection, play, pause, next, volume, mini/restore, Boss Mode, website navigation, service shortcuts, and a GitHub update checker.
 
-Run `Citadel Music Player Lite.exe`. Keep the two Microsoft WebView2 DLLs and `WebView2Loader.dll` beside it.
+Run `Silly Rabbit Music Player Lite.exe`. Keep the two Microsoft WebView2 DLLs and `WebView2Loader.dll` beside it.
 
 Website logins persist in `%LOCALAPPDATA%\GameForgeCollective\CitadelMusicPlayerLite\Profile`, the same folder as version 1.1, so sign-ins carry over. The player never reads or stores passwords itself.
 

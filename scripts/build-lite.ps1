@@ -19,8 +19,8 @@ foreach($required in @($csc,(Join-Path $lib 'Microsoft.Web.WebView2.Core.dll'),(
 $stage=Join-Path $repoRoot 'dist\lite-stage'
 if(Test-Path $stage){Remove-Item $stage -Recurse -Force}
 New-Item -ItemType Directory -Force $stage | Out-Null
-& $csc /nologo /target:winexe /optimize+ /out:"$stage\Citadel Music Player Lite.exe" /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Net.Http.dll /reference:"$lib\Microsoft.Web.WebView2.Core.dll" /reference:"$lib\Microsoft.Web.WebView2.WinForms.dll" "$repoRoot\lite\Program.cs"
+& $csc /nologo /target:winexe /optimize+ /out:"$stage\Silly Rabbit Music Player Lite.exe" /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Net.Http.dll /reference:"$lib\Microsoft.Web.WebView2.Core.dll" /reference:"$lib\Microsoft.Web.WebView2.WinForms.dll" /resource:"$repoRoot\full\src\shared\site-controls.js",SiteControls.js "$repoRoot\lite\Program.cs"
 if($LASTEXITCODE -ne 0){throw 'Lite compilation failed'}
 Copy-Item "$lib\Microsoft.Web.WebView2.Core.dll","$lib\Microsoft.Web.WebView2.WinForms.dll",$loader,"$repoRoot\lite\README.md","$repoRoot\LICENSE.md","$repoRoot\THIRD-PARTY-NOTICES.md","$repoRoot\lite\legal\LICENSE.webview2.txt","$repoRoot\lite\legal\NOTICE.webview2.txt" $stage -Force
-$zip=Join-Path $repoRoot 'dist\Citadel-Music-Player-Lite-2.0.0-Windows-x64.zip'
+$zip=Join-Path $repoRoot 'dist\Silly-Rabbit-Music-Player-Lite-2.0.0-Windows-x64.zip'
 Compress-Archive -Path "$stage\*" -DestinationPath $zip -Force

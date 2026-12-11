@@ -17,5 +17,5 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Electron build failed'}
   } finally { Pop-Location }
   New-Item -ItemType Directory -Force dist | Out-Null
-  Copy-Item 'full/release/Citadel-Music-Player-2.0.0-Windows-x64.exe' 'dist/Citadel-Music-Player-2.0.0-Windows-x64.exe' -Force
+  Copy-Item 'full/release/Silly-Rabbit-Music-Player-2.0.0-Windows-x64.exe' 'dist/Silly-Rabbit-Music-Player-2.0.0-Windows-x64.exe' -Force
 } finally { Pop-Location }
