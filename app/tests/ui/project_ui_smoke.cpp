@@ -25,6 +25,7 @@
 #include "rabbitstudio/ui/studio_window.hpp"
 #include "rabbitstudio/ui/music_panel.hpp"
 #include "rabbitstudio/ui/web_surface.hpp"
+#include "rabbitstudio/ui/watch_panel.hpp"
 
 #include <QTemporaryDir>
 
@@ -91,9 +92,10 @@ TEST(ProjectUiSmoke, MusicTabComesFirstWithPlayerControls) {
 
     const auto* tabs = window.findChild<QTabWidget*>("main-tabs");
     ASSERT_NE(tabs, nullptr);
-    ASSERT_EQ(tabs->count(), 2);
+    ASSERT_EQ(tabs->count(), 3);
     EXPECT_EQ(tabs->tabText(0), QStringLiteral("Music"));
-    EXPECT_EQ(tabs->tabText(1), QStringLiteral("Studio"));
+    EXPECT_EQ(tabs->tabText(1), QStringLiteral("Watch"));
+    EXPECT_EQ(tabs->tabText(2), QStringLiteral("Studio"));
     EXPECT_EQ(tabs->currentIndex(), 0);
     EXPECT_NE(window.findChild<QSplitter*>("main-content-splitter"), nullptr);
 
@@ -173,7 +175,7 @@ TEST(WebAddress, TypedTextBecomesAnHttpsAddressOrAYouTubeSearch) {
               QStringLiteral("(window.__citadelSite ? window.__citadelSite.skip('next') : null)"));
 }
 
-TEST(ProjectUiSmoke, MusicTabWatchesVideosAndWebsites) {
+TEST(ProjectUiSmoke, WatchTabPlaysVideoWebsites) {
     use_default_test_platform();
     int argc = 1;
     char application_name[] = "rabbitstudio_ui_tests";
@@ -185,26 +187,32 @@ TEST(ProjectUiSmoke, MusicTabWatchesVideosAndWebsites) {
     ASSERT_TRUE(controller.new_project().has_value());
     StudioWindow window(controller);
 
+    const auto* tabs = window.findChild<QTabWidget*>("main-tabs");
+    ASSERT_NE(tabs, nullptr);
+    ASSERT_EQ(tabs->count(), 3);
+    EXPECT_EQ(tabs->tabText(1), QStringLiteral("Watch"));
+
     auto* music = dynamic_cast<MusicPanel*>(window.findChild<QWidget*>("music-panel"));
     ASSERT_NE(music, nullptr);
     EXPECT_NE(music->findChild<QWidget*>("music-video-widget"), nullptr);
     EXPECT_TRUE(site_controls_source().contains(QStringLiteral("__citadelSite")));
 
-    const auto* sources = music->findChild<QTabWidget*>("music-source-tabs");
-    ASSERT_NE(sources, nullptr);
-    ASSERT_EQ(sources->count(), 2);
-    EXPECT_EQ(sources->tabText(0), QStringLiteral("My files"));
-    EXPECT_EQ(sources->tabText(1), QStringLiteral("Websites"));
-    const auto* sites = music->findChild<QComboBox*>("web-sites-combo");
+    auto* watch = dynamic_cast<WatchPanel*>(window.findChild<QWidget*>("watch-panel"));
+    ASSERT_NE(watch, nullptr);
+    const auto* sites = watch->findChild<QComboBox*>("web-sites-combo");
     ASSERT_NE(sites, nullptr);
-    EXPECT_GE(sites->findText(QStringLiteral("YouTube")), 0);
-    EXPECT_GE(sites->findText(QStringLiteral("Twitch")), 0);
+    for (const char* name : {"YouTube Music", "YouTube", "Twitch", "Netflix", "Crunchyroll"}) {
+        EXPECT_GE(sites->findText(QString::fromUtf8(name)), 0) << name;
+    }
+    for (const char* name : {"watch-play-button", "watch-next-button", "watch-previous-button", "watch-repeat-button",
+                             "watch-back-button", "watch-forward-button", "watch-mini-button", "watch-on-top-button"}) {
+        EXPECT_NE(watch->findChild<QPushButton*>(name), nullptr) << name;
+    }
     // Invisible test runs never start a real browser.
-    EXPECT_NE(music->findChild<QLabel*>("web-notice-label"), nullptr);
+    EXPECT_NE(watch->findChild<QLabel*>("web-notice-label"), nullptr);
 
-    music->open_website(QStringLiteral("youtube.com"));
-    EXPECT_TRUE(music->web_active());
-    EXPECT_EQ(music->findChild<QLineEdit*>("web-address-edit")->text(), QStringLiteral("https://youtube.com"));
+    watch->open(QStringLiteral("youtube.com"));
+    EXPECT_EQ(watch->findChild<QLineEdit*>("web-address-edit")->text(), QStringLiteral("https://youtube.com"));
 }
 
 TEST(ProjectUiSmoke, SceneAndMixerPanelsExposeEditableControls) {

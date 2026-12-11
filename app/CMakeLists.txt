@@ -170,6 +170,7 @@ add_library(rabbitstudio_ui STATIC
     src/ui/src/diagnostics_panel.cpp
     src/ui/src/music_panel.cpp
     src/ui/src/web_surface.cpp
+    src/ui/src/watch_panel.cpp
 )
 target_include_directories(rabbitstudio_ui PUBLIC src/ui/include)
 if(WIN32)

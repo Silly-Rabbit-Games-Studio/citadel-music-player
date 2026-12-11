@@ -1,5 +1,6 @@
 #include "rabbitstudio/ui/studio_window.hpp"
 #include "rabbitstudio/ui/music_panel.hpp"
+#include "rabbitstudio/ui/watch_panel.hpp"
 
 #include <filesystem>
 
@@ -36,6 +37,7 @@
 #include <QNetworkRequest>
 #include <QStringList>
 #include <QVector>
+#include <QMediaPlayer>
 #include <QScrollArea>
 #include <QTabWidget>
 #include <QTimer>
@@ -656,6 +658,11 @@ StudioWindow::StudioWindow(StudioController& controller, QWidget* parent)
     main_tabs->setObjectName("main-tabs");
     auto* music_panel = new MusicPanel(main_tabs);
     main_tabs->addTab(music_panel, tr("Music"));
+    // Watch: YouTube, Twitch, Netflix and other sites. One thing plays at a time.
+    auto* watch_panel = new WatchPanel(main_tabs);
+    main_tabs->addTab(watch_panel, tr("Watch"));
+    music_panel->on_started_playing = [watch_panel] { watch_panel->pause(); };
+    watch_panel->on_started_playing = [music_panel] { music_panel->player()->pause(); };
     // The studio needs a lot of room, so it scrolls instead of forcing a huge window.
     auto* studio_scroll = new QScrollArea(main_tabs);
     studio_scroll->setObjectName("studio-scroll");
