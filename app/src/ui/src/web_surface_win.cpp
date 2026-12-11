@@ -150,9 +150,9 @@ private:
         // and let websites start playing when asked by our Play button.
         qputenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
                 QByteArrayLiteral("--disable-features=AudioServiceOutOfProcess --autoplay-policy=no-user-gesture-required"));
-        const QString data = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
+        const QString profile_folder = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
                                  .filePath(QStringLiteral("WebView2"));
-        QDir().mkpath(data);
+        QDir().mkpath(profile_folder);
 
         QPointer<WebView2Surface> self(this);
         HandlerRef<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler, HRESULT, ICoreWebView2Environment*>
@@ -167,7 +167,7 @@ private:
                 return S_OK;
             });
         const HRESULT started =
-            CreateCoreWebView2EnvironmentWithOptions(nullptr, wide(data).c_str(), nullptr, created.get());
+            CreateCoreWebView2EnvironmentWithOptions(nullptr, wide(profile_folder).c_str(), nullptr, created.get());
         if (FAILED(started)) {
             fail(tr("The web player needs the Microsoft Edge WebView2 Runtime. "
                     "Install it from microsoft.com/edge/webview2, then restart."));
